@@ -362,7 +362,7 @@ function vSB(){const f=id=>nm(id).split(' ')[0],open=S.bets.filter(b=>b.st==='op
 // ---- full-day simulation ----
 let simT=null;
 function simRun(){clearInterval(simT);if(S.sim&&S.sim.run&&!S.sim.done)simT=setInterval(simTick,300)}
-function simDay(mins){clearInterval(timer);S.auto=false;S.scores={};P().forEach(p=>S.scores[p.id]=Array(18).fill(null));S.kp={};S.feed=[];S.kpMsg=null;const n=Math.ceil(P().length/4),pace=[...Array(n)].map(()=>12.2+Math.random()*1.7+(S.cond.cart==='cpo'?.9:0));
+function simDay(mins){clearInterval(timer);S.auto=false;S.scores={};P().forEach(p=>S.scores[p.id]=Array(18).fill(null));S.kp={};S.feed=[];S.kpMsg=null;const n=grp().length,pace=[...Array(n)].map(()=>12.2+Math.random()*1.7+(S.cond.cart==='cpo'?.9:0));
  S.sim={clock:472,start:480,gap:10,pace,f:{},fin:{},late:{},done:false,run:true,step:(480+n*10+18*14.4-472)/(mins*60/.3)};S.tab='lb';S.feed.unshift({x:'📣 First group is on the tee — play away!',t:fmtT(480)});simRun();draw();scrollTo(0,0)}
 function simStop(){clearInterval(simT);S.sim=null;seed();save();draw()}
 function simTick(){const s=S.sim;if(!s||s.done)return clearInterval(simT);s.clock+=s.step;let all=true;groups().forEach(g=>{const prog=(s.clock-s.start-g.i*s.gap)/s.pace[g.i],tgt=Math.max(0,Math.min(18,Math.floor(prog)));s.f[g.i]=prog<0?0:prog-Math.floor(prog);
@@ -565,7 +565,7 @@ if(LIVE&&!S.meSet){const m=lsG('teeup-me'),p=m&&P().find(x=>x.name===m);if(p){S.
 const QK=KEY+'-out';let OUTQ=[];try{OUTQ=JSON.parse(lsG(QK))||[]}catch(e){}
 const saveQ=()=>lsS(QK,JSON.stringify(OUTQ));
 const pidByName=n=>{const p=P().find(x=>x.name===n);return p?p.id:null};
-const grpOf=id=>Math.floor(P().findIndex(p=>p.id===id)/4);
+const grpOf=id=>grp().findIndex(g=>g.some(p=>p.id===id)); // by tee time, groups are not always four
 const first=n=>(n||'').split(' ')[0];
 const myName=()=>S.meSet?(P().find(p=>p.id===S.me)||{}).name||'':'';
 const onDay=t=>new Date(t*1000).toLocaleDateString('en-CA',{timeZone:'America/New_York'})===ROUND;
@@ -701,7 +701,7 @@ function iAm(id){S.me=id;S.sel=id;S.meSet=true;S.photoAsk=!AV[(P().find(p=>p.id=
  draw();scrollTo(0,0)}
 // ---- Scorekeeper screen: one hole at a time for the whole foursome
 const entG=()=>S.eg!=null?S.eg:Math.max(0,grpOf(S.me));
-const entPs=()=>{const g=entG();return P().slice(g*4,g*4+4)};
+const entPs=()=>grp()[entG()]||[];
 function entH(){if(S.eh!=null)return S.eh;const ps=entPs();for(let h=0;h<18;h++)if(ps.some(p=>S.scores[p.id][h]==null))return h;return 17}
 function dBump(id,h,d){S.dr=S.dr||{};const k=id+'|'+h,cur=k in S.dr?S.dr[k]:S.scores[id][h];S.dr[k]=cur==null?PAR[h]:Math.max(1,Math.min(15,cur+d));save();draw()}
 function postHole(){const h=entH(),s=[];entPs().forEach(p=>{const k=p.id+'|'+h;if(S.dr&&k in S.dr){const v=S.dr[k];if(S.scores[p.id][h]!==v){S.scores[p.id][h]=v;s.push([p.name,h,v]);ev(p,h,v)}delete S.dr[k]}});

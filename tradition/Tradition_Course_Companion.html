@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#841617"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tradition GPS">
+<link rel="manifest" href="companion.webmanifest"><link rel="apple-touch-icon" href="cc-icon-180.png">
+<title>The Tradition · Course Companion</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--m:#841617;--m2:#5e0f10;--g:#1f4d2b;--gold:#c9a14a;--ink:#f6f2ea;--mut:#b9b0a4;--bg:#14110f;--card:#1f1b18;--line:#2f2925;--ok:#3fae5c;--warn:#e0a526;--bad:#e5484d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.35 Inter,system-ui,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}
+.serif{font-family:"Libre Caslon Text",Georgia,serif}
+.wrap{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-bottom:84px}
+header{background:linear-gradient(90deg,var(--m),var(--m2));padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header .t{font-size:21px;line-height:1.05}header .s{font-size:11px;letter-spacing:.16em;text-transform:uppercase;opacity:.85}
+.chip{margin-left:auto;background:rgba(0,0,0,.28);border-radius:999px;padding:6px 12px;font-weight:800;font-size:14px;white-space:nowrap}
+.pad{padding:14px 14px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+h2{margin:0 0 10px;font:800 12px Inter;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.big{width:100%;border:0;border-radius:16px;padding:18px;font-weight:800;font-size:20px;background:var(--gold);color:#1b1408}
+.big.m{background:var(--m);color:#fff}.big.ghost{background:transparent;border:2px solid var(--line);color:var(--ink);font-size:17px;padding:14px}
+label.f{display:block;font-weight:700;font-size:14px;color:var(--mut);margin:12px 0 6px}
+input.f,select.f{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:#120f0d;color:var(--ink);font-size:19px}
+.tees{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.tees button{padding:12px 4px;border-radius:12px;border:2px solid var(--line);background:#120f0d;color:var(--ink);font-weight:800}
+.tees button.on{border-color:var(--gold);background:#2a2216}
+.holebar{display:flex;align-items:center;gap:10px}
+.holebar button{width:58px;height:58px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:28px;font-weight:800}
+.hn{flex:1;text-align:center}.hn .n{font:800 30px Inter}.hn .p{color:var(--mut);font-size:15px;font-weight:600}
+.yd{display:grid;grid-template-columns:1fr 1.5fr 1fr;align-items:end;text-align:center;margin:12px 0 6px}
+.yd .v{font:800 34px Inter;font-variant-numeric:tabular-nums}.yd .c .v{font-size:84px;line-height:.95;color:#fff}
+.yd .l{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:800;margin-top:4px}
+.map{height:300px;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.map.tall{height:430px}
+.stat{font-size:14px;color:var(--mut);text-align:center;margin:10px 0 0}.stat b{color:var(--ink)}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.tog{display:flex;align-items:center;gap:12px;padding:12px 0 2px}.tog .sw{width:52px;height:30px;border-radius:99px;background:#3a332d;position:relative;flex:none;transition:.2s}
+.tog .sw:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}.tog.on .sw{background:var(--ok)}.tog.on .sw:after{left:25px}
+.tog .tx{font-weight:700}.tog .tx small{display:block;color:var(--mut);font-weight:500;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:15px}th{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:9px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.ok{color:#7fd796}.wn{color:#f0c35a}.bd{color:#ff8a8d}
+nav{position:fixed;bottom:0;left:0;right:0;background:#0f0c0b;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav .in{display:flex;max-width:520px;width:100%}nav button{flex:1;border:0;background:none;color:var(--mut);padding:10px 2px 12px;font-size:12px;font-weight:800;letter-spacing:.04em}
+nav button i{display:block;font-style:normal;font-size:22px;margin-bottom:2px}nav button.on{color:var(--gold)}
+.note{background:#2a2216;border:1px solid #4a3b20;border-radius:14px;padding:12px 14px;font-size:15px;color:#f3e3bf;margin-bottom:12px}
+.warn{background:#3a1416;border-color:#6b2226;color:#ffd0d2}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#fff;color:#14110f;font-weight:800;padding:12px 18px;border-radius:999px;box-shadow:0 8px 30px rgba(0,0,0,.4);z-index:9;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+ol.h{padding-left:20px;margin:6px 0}ol.h li{margin:6px 0}
+.demo{background:#123a2a;border:1px dashed #3fae5c;color:#bff0cd}
+</style></head><body>
+<div class="wrap">
+<header><div><div class="t serif">The Tradition</div><div class="s">Course companion</div></div><div class="chip" id="chip">GPS</div></header>
+<div id="view"></div>
+</div>
+<nav><div class="in" id="nav"></div></nav>
+<div class="toast" id="toast"></div>
+<script>
+/* ===== Shared live data: Rewards app <-> Snack Bar portal <-> Admin Board <-> Clubhouse screen =====
+   Demo: all four files share one browser storage, so open them in the same browser and they update each other.
+   In production this is the Tradition by TAZ server; the screens subscribe to it the same way. */
+const LIVE_KEY='trad_live_v2';
+const MENU=[
+ ['Specials','turn','⛳','Turn special',7.5,'Hot dog, chips & a fountain drink',['Ketchup','Mustard','Onions','Slaw']],
+ ['Specials','bkc','☕','Breakfast combo',7,'Bacon or sausage egg & cheese with coffee',['Bacon','Sausage','Biscuit','Bagel']],
+ ['Specials','bb','🍔','Burger basket',11,'Cheeseburger, fries & a fountain drink',['Medium','Well done','No cheese','Lettuce/tomato','Onions','Pickles']],
+ ['Breakfast','egg','🍳','Egg & cheese sandwich',3.25,'',['Bacon +$1','Sausage +$1','On a bagel','No cheese']],
+ ['Breakfast','bec','🥓','Bacon/sausage egg & cheese',5.5,'',['Bacon','Sausage','Biscuit','Bagel']],
+ ['Breakfast','plat','🍽️','Breakfast platter',7,'Two eggs, bacon or sausage, toast',['Scrambled','Fried','Bacon','Sausage']],
+ ['Grill','dog','🌭','Hot dog',4.5,'',['Ketchup','Mustard','Relish','Onions','Slaw','Chili +$0.50']],
+ ['Grill','chili','🌶️','Chili dog',5,'',['Cheese','Onions','Slaw']],
+ ['Grill','burger','🍔','Cheeseburger & fries',9,'',['Medium','Well done','No cheese','Lettuce/tomato','Onions','Pickles','Sub chips']],
+ ['Grill','tend','🍗','Chicken tenders & fries',9,'',['Honey mustard','BBQ','Ranch','Sub chips']],
+ ['Grill','blt','🥪','Bacon lovers BLT',7.5,'Served with chips',['White','Wheat','Toasted','No mayo']],
+ ['Grill','deli','🥪','Deli sandwich',7.5,'Ham or turkey · served with chips',['Ham','Turkey','White','Wheat','Cheese']],
+ ['Grill','gc','🧀','Grilled cheese',4,'Served with chips',['Add ham +$2.50','Add bacon +$2.50']],
+ ['Salad sandwiches','eggs','🥚','Egg salad sandwich',5,'House made · served with chips',['White','Wheat','Toasted']],
+ ['Salad sandwiches','chks','🐔','Chicken salad sandwich',7.5,'House made · served with chips',['White','Wheat','Toasted']],
+ ['Salad sandwiches','tuna','🐟','Tuna salad sandwich',6.5,'House made · served with chips',['White','Wheat','Toasted']],
+ ['Sides & snacks','sfries','🍟','Side of fries',2,'',['Extra crispy']],
+ ['Sides & snacks','fries','🍟','Fries basket',4,'',['Extra crispy']],
+ ['Sides & snacks','ccf','🧀','Chili cheese fries',6,'',[]],
+ ['Sides & snacks','slaw','🥗','Cole slaw',1.25,'',[]],
+ ['Sides & snacks','chips','🥨','Chips or crackers',1,'',[]],
+ ['Sides & snacks','candy','🍫','Candy',2,'',[]],
+ ['Sides & snacks','gran','🥣','Granola bar',1,'',[]],
+ ['Sides & snacks','muf','🧁','Cakes & muffins',3,'',[]],
+ ['Sides & snacks','cookie','🍪',"Grandma's cookies",2,'',[]],
+ ['Drinks','water','💧','Bottled water',2,'',[]],
+ ['Drinks','gator','🥤','Sports drink',3,'',[]],
+ ['Drinks','soda','🥤','Fountain drink',2.5,'',['Coke','Diet Coke','Sprite','Sweet tea','Unsweet tea']],
+ ['Drinks','coffee','☕','Coffee',2,'',['Cream','Sugar','Black']],
+ ['Drinks','beer','🍺','Domestic beer',4.5,'21+ · ID checked at pickup',['Can','Draft'],1],
+ ['Drinks','beer2','🍺','Craft beer',6.5,'21+ · ID checked at pickup',['Can','Draft'],1]
+].map(([cat,k,e,n,p,d,mods,alc])=>({cat,k,e,n,p,d,mods,alc:!!alc}));
+const MI=k=>MENU.find(m=>m.k===k);
+const TAX=.0725;
+const money=n=>'$'+(Math.round(n*100)/100).toFixed(2);
+const pad2=n=>String(n).padStart(2,'0');
+function hm(d){d=new Date(d);let h=d.getHours(),m=d.getMinutes();const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+pad2(m)+' '+ap}
+const agoMin=t=>Math.max(0,Math.round((NOW()-t)/60000));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let LIVE_MEM=null,LIVE_BC=null;
+/* Simulation clock: when the Live Demo runs a day, every screen reads the same virtual time */
+function NOW(){try{const s=LIVE_MEM;if(s&&s.sim&&s.sim.on)return s.sim.t}catch(e){}return Date.now()}
+function seedLive(){
+ const n=NOW(),m=60000;
+ const O=(no,src,name,items,paid,status,mins,pickup)=>({no,src,name,items:items.map(([k,q,mods])=>({k,n:MI(k).n,p:MI(k).p,q,mods:mods||[]})),paid,status,t:n-mins*m,pickup:pickup||'Bar',mem:src==='app'});
+ const o=[O(104,'counter','Cart 14',[['dog',2,['Mustard','Onions']],['soda',2,['Sweet tea']]],'Card','done',38),
+  O(105,'app','Linda M.',[['bkc',1,['Bacon']]],'App · card','done',31),
+  O(106,'counter','Walk-up',[['burger',1,['Medium']],['fries',1,[]]],'Cash','done',22),
+  O(107,'app','Ray T.',[['turn',2,['Mustard']],['beer',2,['Can']]],'App · card','ready',9,'At the turn'),
+  O(108,'counter','Cart 22',[['tend',1,['Ranch']],['water',2]],'House account','cooking',6),
+  O(109,'app','Carol S.',[['blt',1,['Wheat','Toasted']],['coffee',1,['Cream']]],'App · points + card','cooking',3),
+  O(110,'counter','9:40 group',[['bb',2,['Well done']]],'Pay at pickup','new',1,'At the turn')];
+ const tips={104:2,105:1.5,107:4,109:2};o.forEach(x=>{x.tip=tips[x.no]||0;x.total=Math.round((x.items.reduce((a,i)=>a+i.p*i.q,0)*(1+TAX)+x.tip)*100)/100});
+ const S0={v:1,nextNo:111,orders:o,out:[],status:{course:'open',cart:'fairways',range:'open',bays:6,lightning:false,ltAt:0},log:[{t:n-12*m,x:'Marshal sent to hole 5 (7:32 group, +20 min)'},{t:n-25*m,x:'Frost delay lifted · first tee 8:00'}],
+  me:{name:'Xander H.',phone:'(704) 555-0142',pts:2140,tier:'Green',card:'Visa ••4242'}};
+ seedExtras(S0);return S0}
+function liveGet(){try{const s=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');if(s&&s.orders){if(!s.staff)seedExtras(s);LIVE_MEM=s;return s}}catch(e){}
+ if(!LIVE_MEM){LIVE_MEM=seedLive();try{localStorage.setItem(LIVE_KEY,JSON.stringify(LIVE_MEM))}catch(e){}}return LIVE_MEM}
+function liveSet(s){s.v=(s.v||0)+1;LIVE_MEM=s;try{localStorage.setItem(LIVE_KEY,JSON.stringify(s))}catch(e){}try{LIVE_BC&&LIVE_BC.postMessage(s.v)}catch(e){}}
+function onLive(fn){let last=liveGet().v;const chk=()=>{const s=liveGet();if(s.v!==last){last=s.v;const c=document.getElementById('clock');if(c)c.textContent=hm(NOW());fn(s)}};
+ window.addEventListener('storage',e=>{if(e.key===LIVE_KEY)chk()});try{LIVE_BC=new BroadcastChannel('trad_live');LIVE_BC.onmessage=chk}catch(e){}setInterval(chk,2000)}
+function liveReset(){try{localStorage.removeItem(LIVE_KEY)}catch(e){}LIVE_MEM=null;const s=liveGet();liveSet(s);return s}
+function addOrder(o){const s=liveGet();o.no=s.nextNo++;o.t=NOW();o.status='new';o.tip=o.tip||0;o.total=Math.round((o.items.reduce((a,i)=>a+i.p*i.q,0)*(1+TAX)+o.tip)*100)/100;s.orders.push(o);
+ if(o.src==='app'&&o.mem){s.me.pts+=Math.round(o.items.filter(i=>!MI(i.k).alc).reduce((a,i)=>a+i.p*i.q,0))}
+ s.log.unshift({t:NOW(),x:`Order #${o.no} placed${o.src==='app'?' in the app':''} · ${o.name} · ${money(o.total)}`});s.log=s.log.slice(0,40);liveSet(s);return o}
+function setOrder(no,st){const s=liveGet();const o=s.orders.find(x=>x.no===no);if(!o)return;o.status=st;if(st==='ready')o.readyAt=NOW();liveSet(s)}
+function setStatus(patch,logx){const s=liveGet();Object.assign(s.status,patch);if(logx)s.log.unshift({t:NOW(),x:logx});liveSet(s)}
+const isOut=(s,k)=>(s.out||[]).includes(k);
+function payOrder(no,paid,tip){const s=liveGet();const o=s.orders.find(x=>x.no===no);if(!o)return;o.tip=tip||0;o.paid=paid;o.total=Math.round((o.items.reduce((a,i)=>a+i.p*i.q,0)*(1+TAX)+o.tip)*100)/100;s.log.unshift({t:NOW(),x:`Order #${no} paid · ${paid} · ${money(o.total)}`});liveSet(s)}
+const subOf=o=>o.items.reduce((a,i)=>a+i.p*i.q,0);
+/* ===== Course groups (same model on Admin Board, Clubhouse TV and Ranger app) ===== */
+const PAR18=[4,4,5,4,3,4,4,3,5,4,3,4,4,5,3,4,4,5]; // official scorecard
+const NAMES=['Whitley','Marsh','Thompson','Simmons','Lyons','Carter','Nguyen','Patel','Brooks','Reed','Foster','Hayes','Coleman','Price','Barnes','Ward','Gray','James','Bennett','Ross','Kelly','Long','Myers','Ford'];
+function rndS(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function teeLabel(t){const d=new Date(NOW());d.setHours(Math.floor(t/60),t%60,0,0);return hm(d)}
+function groupsNow(){const now=new Date(NOW()),mins=now.getHours()*60+now.getMinutes();const r=rndS(42);const G=[];
+ for(let t=420;t<=mins&&t<=1012;t+=8){if(r()<.25)continue;const el=mins-t;if(el<0||el>270)continue;const sl=r();const ph=14.2+(sl>.86?2.4:sl>.7?1.1:0);const hole=Math.min(18,Math.floor(el/ph)+1);const exp=Math.min(18,Math.floor(el/14.5)+1);
+  G.push({t,hole,behind:Math.max(0,Math.round((hole<exp?(exp-hole)*14.5:0)+(ph-14.5)*hole*.5)),cart:10+(t*7)%40,name:NAMES[(t/8)%NAMES.length|0]})}
+ if(!G.length)[[1,0],[3,0],[4,6],[5,16],[7,0],[9,0],[11,14],[12,0],[14,0],[16,3],[17,0]].forEach(([h,b],i)=>G.push({t:420+i*16,hole:h,behind:b,cart:12+i*3,name:NAMES[i]}));
+ return G}
+function addTask(task){const s=liveGet();s.tasks=s.tasks||[];task.id=NOW()+Math.random();task.at=NOW();task.st='open';s.tasks.unshift(task);s.log.unshift({t:NOW(),x:task.log||task.title});liveSet(s);return task}
+function doneTask(id,note){const s=liveGet();const k=(s.tasks||[]).find(x=>x.id===id);if(!k)return;k.st='done';k.doneAt=NOW();k.note=note;s.log.unshift({t:NOW(),x:`Ranger: ${k.title} · ${note||'done'}`});liveSet(s)}
+function logIt(x){const s=liveGet();s.log.unshift({t:NOW(),x});s.log=s.log.slice(0,60);liveSet(s)}
+
+/* ===== Add-on modules: staff, carts, lessons, waitlist, gift cards, pricing, leagues/outings, reviews (all sample data) ===== */
+function seedExtras(s){const n=Date.now(),h=3600000;
+ s.staff=[['s1','Maria G.','Pro shop','6:30 AM – 2:30 PM',3.4],['s2','Tom B.','Pro shop','10:00 AM – 6:30 PM',0],['s3','Denise W.','Grill','6:30 AM – 2:30 PM',3.3],['s4','Jamal K.','Grill','10:30 AM – 5:00 PM',0],['s5','Al R.','Starter','6:45 AM – 1:00 PM',3.1],['s6','Pat S.','Ranger','8:00 AM – 4:00 PM',1.9],['s7','Kyle M.','Cart barn','6:30 AM – 3:00 PM',3.4],['s8','Ruth A.','Grill','2:00 PM – 6:30 PM',0]]
+  .map(([id,nm,role,sched,ago])=>({id,n:nm,role,sched,in:ago?n-ago*h:null,out:null}));
+ s.cartSvc={7:'Brake squeal · reported Sat',29:'Won\'t hold charge'};
+ s.lessonSlots=[['l1','Today 2:00 PM','30-minute lesson',60],['l2','Today 3:30 PM','30-minute lesson',60],['l3','Tomorrow 10:00 AM','Toptracer swing session',75],['l4','Thu 9:00 AM','Club fitting · driver',50],['l5','Sat 8:30 AM','Junior clinic (ages 8–14)',25]].map(([id,when,type,price])=>({id,when,type,price}));
+ s.lessons=[{slot:'l0',when:'Today 11:00 AM',type:'30-minute lesson',who:'Carol S.',price:60,paid:true},{slot:'l0b',when:'Tomorrow 9:00 AM',type:'Club fitting · irons',who:'Bob W.',price:50,paid:true}];
+ s.waitlist=[{id:'w1',name:'Ray T.',n:4,want:'Sat 7:30–9:30 AM',st:'waiting'},{id:'w2',name:'Gary H.',n:2,want:'Sat 8:00–10:00 AM',st:'waiting'},{id:'w3',name:'Sue K.',n:3,want:'Sun 9:00–11:00 AM',st:'waiting'}];
+ s.gift=[{t:n-26*h,who:'Linda M.',what:'$50 gift card',amt:50,to:'her son-in-law'},{t:n-20*h,who:'Dave L.',what:'5-round pack (Mon–Thu)',amt:265,to:'self'},{t:n-5*h,who:'Online guest',what:'$100 gift card',amt:100,to:'Dad'}];
+ s.pricing=[{id:'p1',n:'Slow weekday afternoons',d:'Mon–Thu, 1–3 PM, when the hour is under half full',adj:-15,on:true},{id:'p2',n:'Rain in the forecast',d:'Next-day times when rain chance is over 60%',adj:-20,on:false},{id:'p3',n:'Last-minute fill',d:'Unsold times inside 2 hours',adj:-10,on:true},{id:'p4',n:'Weekend prime time',d:'Sat–Sun 7–10 AM stays at full posted rate',adj:0,on:true}];
+ s.events=[{id:'e1',kind:'League',n:'Tuesday Seniors League',when:'Tuesdays 8:00 AM',cap:40,in:34,food:''},{id:'e2',kind:'League',n:'Thursday Night Toptracer League',when:'Thursdays 6:00 PM',cap:30,in:22,food:''},{id:'e3',kind:'Outing',n:'Charity Classic (sample)',when:'Sat Dec 12 · 9:00 AM shotgun',cap:72,in:64,food:'Burger buffet for 72 · turn drinks',sent:false}];
+ s.reviews={sent:41,posted:9,list:[{who:'Ken K.',stars:5,txt:'Course in great shape with fast greens.',when:'Real Google review · 12/8/25',pub:true}],priv:[{who:'Sample golfer',stars:2,txt:'Waited 20 minutes for a burger at the turn.',t:n-30*h,done:false}]};
+ s.members={range:18};s.ltAuto=true;s.me.scores=[{d:'Nov 22',sc:88},{d:'Nov 15',sc:91}];s.me.pack=0;s.me.range=false}
+function ensureExtras(){const s=liveGet();if(!s.staff){seedExtras(s);liveSet(s)}return s}
+function hrsOf(p){return p.in?Math.max(0,((p.out||NOW())-p.in)/3600000):0}
+function clockT(id){const s=liveGet();const p=s.staff.find(x=>x.id===id);if(!p)return;if(!p.in||p.out){p.in=NOW();p.out=null;s.log.unshift({t:NOW(),x:`${p.n} clocked in · ${p.role}`})}else{p.out=NOW();s.log.unshift({t:NOW(),x:`${p.n} clocked out · ${hrsOf(p).toFixed(1)} hrs`})}liveSet(s)}
+function grillTips(s){return s.orders.filter(o=>!/pickup/i.test(o.paid)).reduce((a,o)=>a+(o.tip||0),0)}
+function tipSplit(s){const G=s.staff.filter(p=>p.role==='Grill'&&p.in);const tot=G.reduce((a,p)=>a+hrsOf(p),0)||1;const tips=grillTips(s);return G.map(p=>({p,h:hrsOf(p),amt:tips*hrsOf(p)/tot}))}
+function cartService(no,note){const s=liveGet();s.cartSvc=s.cartSvc||{};if(note)s.cartSvc[no]=note;else delete s.cartSvc[no];s.log.unshift({t:NOW(),x:note?`Cart ${no} pulled for service · ${note}`:`Cart ${no} back in the fleet`});liveSet(s)}
+function fleet(){const out={};groupsNow().forEach(g=>out[g.cart]=g);const svc=liveGet().cartSvc||{};
+ return Array.from({length:50},(_,i)=>{const no=i+1,g=out[no];let batt=100-((no*37)%48);if(g)batt=Math.max(9,batt-g.hole*3);return{no,g,batt,note:svc[no],st:svc[no]?'service':g?'out':batt<35?'charging':'barn'}})}
+function csvDown(name,rows){try{const b=new Blob([rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click()}catch(e){}}
+
+const GEO="w:35,368 -2,-6 2,-16 -4,-5 -10,-1 -14,14 -4,6 8,15 4,4 10,-1 8,2 5,-3 0,-4 -3,-5 0,0;\nw:400,672 14,18 11,6 7,5 7,0 10,-2 4,-4 0,-11 6,-5 11,-2 17,4 3,-1 2,-3 1,-4 -3,-11 -8,-5 -10,-5 -12,-13 -11,-11 -8,-6 -6,-1 -4,0 -4,4 -6,5 -4,1 -7,-2 -10,4 -3,5 3,10 -1,9 1,15;\no:728,749 26,88 208,-36 335,-53 416,-78 1,3 21,-7 108,-20 -9,-28 -4,-28 -6,-93 -8,1 -292,19 -73,-91 -62,-81 165,-166 -91,-81 -168,95 -122,-129 -9,-3 -30,-8 -143,157 -49,15 -157,-60 -10,-2 -283,-59 -15,27 -3,-1 -14,26 182,35 -33,59 -182,-35 -75,134 178,67 -183,188 -135,-32 -22,21 -24,19 -45,28 -31,21 -21,10 379,199 104,-64 1,37 78,-47 97,-47;\nh:297,651 29,3 3,-14 -6,-1 0,-4 6,1 5,-23 -21,-3 -4,25 0,3 -10,-2 -2,15;\ng:508,799 6,1 5,-1 4,-1 3,-2 2,-5 -1,-3 -2,-4 -4,-3 -4,0 -3,1 -2,3 -6,10 2,4;\nH1:565,796 223,-103 124,-13;\ng:912,690 6,0 3,-1 4,-1 2,-3 0,-4 -1,-4 -4,-3 -4,-2 -4,-1 -4,-1 -4,1 -3,1 -3,4 -1,4 0,3 1,4 4,2 5,0 3,1;\nf:684,733 6,7 6,3 10,0 12,-5 3,-1 1,-5 4,-5 11,-2 9,-2 10,-3 19,-3 14,-2 11,-4 12,-5 11,-7 5,-6 4,-8 4,-9 1,-9 -1,-6 -3,-4 -4,-2 -10,-1 -15,1 -5,-1 -6,4 -3,4 -2,5 -4,2 -4,1 -3,-2 -3,-1 -5,0 -8,2 -7,4 -16,20 -5,7 -7,5 -11,4 -12,5 -9,5 -6,3 -3,4 -1,3 0,4;\nH2:822,782 245,-36 179,-35;\nw:1385,546 2,-11 -2,-17 1,-14 -1,-13 -4,-6 -5,-4 -7,0 -5,2 -3,2 -10,-1 -9,0 -8,2 -12,6 -6,5 -5,2 -3,1 -5,5 -6,3 -10,9 -8,7 -7,2 -5,8 -5,6 -5,2 -3,0 -4,0 -3,3 -6,3 -8,2 -7,4 -8,3 -3,2 -2,3 -17,10 -19,9 0,3 24,-9 33,-8 25,-7 30,-5 32,1 19,-2 24,-8 12,0 9,0;\nw:879,613 1,6 4,9 7,5 17,4 16,6 14,4 7,3 6,7 8,5 5,0 8,-4 9,-1 8,-4 7,-8 3,-5 1,-4 -1,-8 1,-5 1,-3 -1,-3 -3,-1 -11,0 -13,-2 -10,-3 -10,-3 -10,-1 -6,1 -10,5 -5,3 -8,0 -15,-4 -10,-3 -4,0 -6,4;\ng:1248,719 -8,-1 -5,-2 -4,-3 0,-3 2,-3 4,-1 4,-1 4,0 8,-2 3,1 3,2 1,3 -1,4 -2,3 -3,2 -6,1;\ng:550,747 -5,4 -3,2 -4,1 -4,0 -6,-2 -3,-5 0,-3 1,-4 5,-5 8,-5 4,-1 6,1 6,3 4,5 0,3 -5,4 -4,2;\nH3:1346,689 284,-38 97,-49 47,-56;\nH4:1684,525 -248,76 -159,8;\nH5:1256,661 -197,25;\nH6:1065,614 108,-52 145,-82 50,-14;\nH7:1276,398 -272,175;\nH8:1044,639 -141,-38;\nH9:885,470 -162,155 -180,116;\nH10:373,598 325,-184;\nH11:623,381 -209,-53;\nH12:426,259 283,77 133,49;\nH13:984,376 -28,-15 -133,-73 -161,-48;\nH14:707,191 254,82 217,53;\nH15:1262,300 -42,-131;\nH16:1458,136 -113,162 -17,117;\nH17:1251,375 -253,67 -60,95;\nH18:864,425 -391,271;\ng:402,618 5,5 4,2 7,0 3,-3 -1,-4 -3,-3 -3,-3 -1,-5 -1,-5 -5,-3 -4,-1 -5,2 -3,4 0,5 3,4 4,5;\nf:984,767 -11,0 -5,-1 -6,-9 -3,-9 3,-5 5,-3 33,-1 19,2 15,-1 11,-3 14,-5 84,-14 43,-9 18,2 4,4 1,9 -6,5 -27,5 -70,14 -54,9 -33,4 -21,3 -14,3;\nf:1512,681 -10,-1 -7,-4 -3,-5 0,-6 3,-5 4,-2 6,-1 19,1 32,0 16,-4 18,-5 18,-14 16,-7 17,-3 12,0 7,4 4,7 -4,8 -18,9 -43,17 -42,9 -27,2 -18,0;\nf:1708,625 -8,1 -9,-1 -7,-6 -2,-5 4,-5 16,-12 25,-22 11,-6 9,-1 9,7 4,8 -6,10 -27,23 -19,9;\ng:1777,554 -4,0 -5,-2 -6,-5 -2,-5 1,-6 5,-4 5,-1 7,0 7,3 4,5 0,6 -1,4 -5,3 -3,2 -3,0;\nf:1502,570 12,1 9,6 1,6 -12,7 -41,12 -45,10 -39,3 -50,5 -22,-1 -7,-4 -2,-4 0,-10 7,-6 7,-2 37,-2 20,-2 37,-4 51,-11 37,-4;\ng:1290,599 -7,-2 -8,-2 -7,1 -6,2 -2,4 -1,5 3,6 6,3 8,1 9,-2 8,-3 2,-3 1,-3 -2,-3 -4,-4;\ng:1060,694 -6,1 -5,-1 -4,-3 -2,-4 1,-4 2,-4 6,-3 7,-2 9,0 5,3 3,3 0,4 -2,4 -5,4 -5,1 -4,1;\nf:1169,685 -18,-1 -9,0 -10,2 -11,0 -7,-3 -2,-7 4,-4 25,-2 25,0 10,4 0,5 -3,5 -4,1;\nf:1196,562 -8,4 -7,1 -8,-3 -3,-4 0,-5 4,-7 22,-17 59,-32 26,-10 23,-13 7,-6 9,-4 8,2 7,4 0,6 -5,4 -15,8 -45,24 -51,32 -23,16;\ng:1366,477 -5,-1 -5,-2 -2,-6 3,-4 4,-5 3,-3 5,-2 6,-2 5,2 4,7 0,8 -1,3 -6,3 -11,2;\nf:1249,405 -15,7 -27,14 -43,21 -48,25 -51,35 -53,41 -1,3 1,3 8,3 12,2 12,-2 14,-9 11,-12 10,-9 14,-9 22,-12 39,-20 22,-17 40,-28 35,-23 8,-5 2,-4 -1,-3 -6,-2 -5,1;\ng:1006,586 -5,0 -5,0 -3,-3 -2,-4 0,-6 2,-5 5,-7 5,-3 4,0 5,1 4,3 3,5 -1,6 -2,5 -4,5 -4,2 -2,1;\nf:987,613 -12,-1 -6,-1 -12,-4 -10,-2 -9,0 -3,-1 -2,-5 4,-8 8,-2 12,1 10,5 7,6 6,5 5,2 3,0 1,3 -2,2;\ng:917,606 -5,2 -4,1 -8,0 -11,-5 -2,-3 -2,-3 2,-5 4,-2 6,-2 7,1 9,4 6,4 0,4 -2,4;\nf:824,514 -7,3 -11,7 -5,8 -3,11 -6,7 -12,6 -16,4 -11,4 -10,7 2,3 15,4 18,1 12,-4 14,-10 19,-22 4,-9 1,-6 0,-13 -4,-1;\nf:752,583 -8,0 -4,0 -4,3 -24,20 -13,13 -2,6 -4,6 -8,9 -10,3 -20,4 -9,6 -12,9 -10,9 -2,4 3,3 27,14 7,2 7,-3 26,-20 16,-20 25,-23 23,-18 17,-11 5,-6 -3,-5 -23,-5;\nf:622,681 -5,0 -7,2 -12,6 -10,5 -7,1 -6,2 -6,6 -4,5 0,3 7,6 2,5 1,9 4,10 4,1 16,-10 13,-4 16,-3 11,-4 19,-9 4,-5 -3,-6 -7,-4 -30,-16;\nf:519,528 -9,5 -6,0 -9,-11 1,-4 5,-4 36,-26 16,-7 44,-24 19,-12 23,-12 20,-8 6,2 2,6 -1,3 -13,8 -82,49 -33,21 -19,14;\ng:692,425 -3,0 -4,0 -4,-3 -1,-4 0,-4 1,-4 5,-4 9,-3 8,-1 8,0 4,3 2,3 0,3 0,4 -3,2 -4,1 -6,2 -6,1 -3,3 -3,1;\nf:573,376 -32,-9 -19,-3 -10,-2 -1,-4 3,-9 4,-1 9,3 24,8 27,9 0,6 -3,2 -2,0;\nf:475,339 -5,-1 -12,-7 -5,-1 -8,1 -5,0 -4,-5 -2,-8 3,-3 10,2 22,5 6,1 4,4 2,7 -1,4 -5,1;\ng:431,325 -1,5 -1,4 -2,4 -5,2 -11,-1 -13,-5 -5,-4 -1,-4 2,-5 3,-2 4,-2 6,-2 5,-1 5,-2 6,0 4,2 3,5 1,6;\nf:594,313 -17,-7 -5,-5 -3,-10 0,-4 4,-4 9,-1 21,4 43,16 36,15 74,30 39,13 21,9 5,6 1,9 -3,5 -6,2 -23,-3 -24,-10 -57,-20 -52,-23 -40,-16 -23,-6;\ng:842,398 -4,-2 -5,-5 -5,-6 -1,-5 0,-5 3,-5 4,-2 5,-1 6,2 6,5 8,10 0,4 -1,5 -5,4 -6,1 -5,0;\nf:930,350 1,5 -4,2 -46,-21 -18,-5 -5,-3 -5,-4 -1,-5 -5,-7 -4,-4 -7,-1 -11,-3 -72,-26 -49,-16 -22,-8 -7,-3 0,-4 2,-5 1,-3 4,0 5,1 6,0 11,-2 9,0 14,3 21,8 19,10 13,8 26,11 42,14 28,12 32,9 8,7 7,9 7,21;\nf:800,228 -19,-7 -2,-4 2,-5 5,-2 12,0 27,6 71,15 47,16 51,14 36,13 36,9 46,9 37,4 15,6 3,7 -1,6 -3,5 -4,9 0,3 -3,2 -10,1 -11,-2 -10,-3 -2,-5 -1,-6 -1,-4 -5,-3 -7,-2 -8,-2 -8,0 -12,1 -25,-4 -38,-8 -31,-11 -22,-11 -14,-4 -23,-2 -19,-1 -11,-2 -14,-6 -36,-14 -17,-7 -31,-11;\ng:1174,332 -5,0 -4,-1 -1,-3 0,-3 2,-3 3,-3 5,-1 6,1 8,2 5,0 5,1 3,1 1,3 -1,4 -7,4 -6,0 -5,-1 -5,-1 -4,0;\nf:1240,221 -8,-6 -5,-7 -4,-4 0,-3 15,0 6,1 10,15 3,5 -3,2 -7,0 -7,-3;\nf:1245,268 -9,-8 -13,-11 -8,-3 -3,-4 2,-6 6,-3 14,-3 12,2 8,6 2,12 2,10 -3,4 -7,4 -3,0;\nf:1220,196 -5,1 -5,-3 -2,-8 5,0 4,0 3,-4 0,-3 5,1 4,1 3,0 0,6 1,5 1,3 -3,1 -6,0 -5,0;\ng:1221,178 -3,-1 -8,-3 -4,-3 -1,-5 2,-5 3,-3 5,-1 8,1 5,3 8,8 1,4 -1,4 -3,3 -4,1 -4,-1 -4,-2;\nf:1388,215 3,-3 6,-2 4,1 4,2 -1,5 -9,24 -5,15 -8,13 -13,11 -4,2 -3,0 -5,-5 -3,-5 -2,-4 2,-5 1,-3 7,-4 6,-1 5,-5 1,-7 2,-10 5,-10 7,-9;\nf:1346,291 -6,0 -3,1 -6,7 -7,17 -8,22 -1,11 -2,10 2,8 6,18 2,7 3,5 7,1 3,-3 1,-5 -1,-7 -4,-9 -1,-12 3,-17 5,-17 7,-24 5,-8 0,-3 -5,-2;\ng:1320,410 -3,6 0,4 0,4 4,4 3,2 3,0 3,-1 4,-2 4,-4 2,-5 1,-4 -1,-4 -2,-4 -5,-2 -5,0 -5,2 -3,4;\nf:1098,426 5,-5 3,-5 -1,-6 -7,-2 -16,4 -30,5 -32,7 -15,4 -13,10 -12,14 -31,42 -12,15 1,7 5,4 10,2 8,-3 6,-7 7,-12 11,-12 11,-5 12,-10 8,-12 4,-5 4,-3 7,-1 4,-2 5,-5 10,-7 7,-5 5,-1 25,-3 11,-3;\ng:952,531 0,5 -2,7 -3,5 -6,2 -5,1 -5,-1 -6,-4 -1,-3 0,-5 4,-5 3,-5 5,-3 4,-1 5,1 4,2 3,4;\nf:708,528 -6,-1 -6,2 -5,4 -7,3 -12,5 -10,6 -67,48 -86,57 -9,8 -3,6 -2,11 3,5 9,6 12,0 11,-7 41,-33 37,-24 34,-30 23,-16 28,-17 19,-13 4,-7 0,-6 -2,-3 -6,-4;\ng:466,704 -3,-3 -3,-5 -2,-4 0,-3 2,-5 3,-2 3,-1 4,0 5,2 13,9 2,4 1,3 -2,3 -8,4 -7,0 -4,-1 -4,-1;\ng:371,648 -5,-1 -4,-1 -2,-4 3,-4 5,0 3,1 4,1 3,1 3,2 1,3 -4,4 -3,-1 -3,-1 -1,0;\ng:663,249 -6,0 -6,0 -3,-2 -2,-3 -1,-3 3,-3 4,-3 2,-4 3,-3 4,-1 6,0 6,5 2,6 0,4 -3,3 -4,3 -5,1;\nB:926,669,3 909,697,7 1211,703,6 1241,726,5 1022,733,16 556,752,4 582,752,3 564,724,9 1561,649,9 1761,570,3 1762,555,4 1299,592,7 1064,668,11 1274,486,4 1334,463,5 1084,534,10 1025,569,5 987,582,3 993,558,8 918,610,3 500,776,5 563,465,6 585,455,6 589,495,8 693,430,11 435,342,5 460,343,6 793,257,7 767,252,3 682,235,3 667,256,6 950,281,13 1104,315,9 1190,314,8 1180,337,4 1239,181,5 1214,182,4 1316,392,4 1344,407,4 1063,438,5 1040,453,4 1024,458,3 1025,466,3 1036,462,3 959,537,3 667,586,9 646,600,7 470,711,10;\nT:833,781 566,796 583,784 877,767 1346,690 1383,676 1669,529 1640,542 1234,663 1184,680 1063,614 1097,603 1137,576 1272,400 1068,636 1019,641 884,471 871,483 379,592 404,576 446,561 623,384 600,379 443,264 528,271 983,376 949,355 721,194 767,205 1261,298 1254,277 1455,139 1438,163 1420,189 1225,382 1169,402 859,429 827,450\n;c:495,804 5,-12 7,-11 11,-5 11,4 7,6 11,3 11,0 13,-9 10,-6 17,2 16,-4 13,-7 17,-18 16,-11 19,-12 26,-14 16,-12 22,-22 7,-7 13,-8 30,-11 29,-1 21,1 14,7 7,13 7,19 5,9 13,11 5,9 -19,17 -4,10 2,13 17,-3 40,-9 18,-4 12,-8 55,-13 11,-1 74,2 14,-1 60,-13 10,-2 20,-11 20,-4 15,-3 18,1 12,0 11,-2 14,-1 10,0 42,-6 17,-4 13,-7 13,-2 16,0 11,-1 21,-4 10,-4 9,-2 15,0 10,1 14,-5 12,-5 17,-2 19,-4 27,-9 10,-1 12,-3 12,1 14,-4 15,-2 13,-1 9,-4;\nc:512,777 -14,-12 -12,-16 -10,-7 -15,-4 -9,-9 -20,-20 -23,-18 -15,-13 -37,-10 -13,-5 -5,-8 2,-15 2,-10 8,-8 18,-5 9,-4 16,-18 20,-13 9,-7 11,-18 16,-16 17,-25 15,-16 38,-14 31,-25 12,-8 10,-4 11,-2 13,-2 15,-5 23,-10 10,-7 9,-8 5,-14 -5,-12 -16,-10 -11,-4 -55,-14 -9,-4 -11,-6 -33,-21 -22,-4 -11,-3 -19,-8 -18,-4 -10,-6 -29,-23 -4,-9 6,-7 10,3 14,9 15,-1 17,-4 18,-4 35,-7 11,3 10,8 8,7 9,10 7,8 5,9 5,9 18,7 41,14 10,1 10,3 10,3 18,9 17,7 42,17 13,4 9,3 20,10 17,2 29,11 17,0 9,-3 11,-6 17,-22 10,-5 18,2 31,9 10,-3 -3,-10 -9,-7 -8,-9 -3,-10 -4,-18 -6,-11 -13,-8 -32,-13 -8,-5 -12,-5 -9,-6 -13,-7 -10,-7 -9,-8 -46,-12 -17,-11 -10,-4 -35,-9 -9,-6 2,-9 9,-1 9,-1 15,2 19,7 29,14 18,7 25,8 11,4 14,7 12,4 11,3 15,9 12,6 17,7 60,23 25,5 18,2 15,4 12,0 10,1 11,1 21,10 21,7 17,6 18,3 19,2 21,1 10,-2 11,-3 8,-5 8,-8 19,-22 7,-12 -4,-13 -13,-18 -9,-8 -13,-10 -3,-12 0,-15 4,-11;\nc:529,261 12,-2 12,1 13,3 19,2 17,4;\nc:1213,201 14,-2 13,1 16,-3 14,0 14,7 14,7 10,8 9,2 9,3 11,1 11,1 9,4 -3,16 -2,10 -7,13;\nc:1339,276 -8,9 -7,10 -26,45 -10,10 -3,14 5,13 17,17 -2,12 -10,7 -14,2 -10,1 -27,18 -14,5 -13,9 -9,15 -35,22 -21,12 -19,11 -8,5 -9,9 -25,25 -10,10 -15,5 -30,17 -14,11 -24,15 -14,1 -8,-5 -10,-9 -10,-4 -22,-2 -14,-8 -11,-5 -15,-4 -9,-7 2,-34 6,-13 5,-13 6,-19 5,-12 3,-9 -2,-13 -11,-12 -13,-3 -23,8 -14,8 -11,7 -10,7 -13,5 -10,9 -39,42 -9,5 -18,12 -23,22 -21,10 -6,8 -9,12 -14,7 -11,14 -59,28 -50,38 -12,12 -20,16 -13,12 -25,26;\nc:1357,230 16,-18 15,-8 8,-9 11,-12 17,-21 15,-24 9,-11 3,-2;\nc:873,758 -26,4 -13,5 -11,-3 6,-9 18,7;\nc:1666,611 57,-39 10,-12 2,-13 -3,-11 -9,-4 -19,-1 -17,2 -22,8 -12,-1 -15,-6 -9,-1 -15,-3 -11,1 -17,1 -17,8 -21,5 -7,3;\nc:1528,555 -14,6 -38,5 -42,10 -10,1 -30,5 -10,16 -8,11 -9,8 -20,6 -22,5 -27,1 -16,4 -17,8 -13,9 -27,3 -19,6 -13,8 -13,2 -31,-2 -15,-1 -17,0 -10,-1 -26,-2 -11,-8 0,-11 11,-7 0,-11;\nc:1078,621 1,-15 9,-13 12,-4 46,-29 14,-13 32,-18 9,-7 9,-15 11,-11 20,-12 25,-4 19,-8 12,-6 21,-4 8,-5 -7,-8 -13,-1 -8,-7 -17,-22 -5,-5;\nc:486,749 12,-2 9,-6 9,-9 13,-6 13,-9 16,-8 13,-13 10,-4 14,-5 17,-7 10,0 34,17 11,1 12,-7 16,-6 14,-16 15,-9 7,-10 7,-8 17,-16 30,-37;\nc:791,583 33,-36 7,-12 2,-20 5,-12 9,-7 31,-33 12,0 16,15;\nc:1287,372 -20,9 -9,2 -19,5 -18,7 -26,8 -36,11 -24,9 -13,4 -20,15 -30,12 -10,6 -27,16 -37,18 -17,31 -11,14 -10,14 -12,7 -13,3 -12,-2 -11,-6 -8,-14 -5,-18 -6,-8";
+const PAR=[4,4,5,4,3,4,4,3,5,4,3,4,4,5,3,4,4,5], SI=[5,1,9,3,7,11,15,17,13,10,12,2,6,16,14,4,8,18], KPH=[4,7,10,14]; // Tradition official scorecard (men's handicap row)
+const TEES=[ // yardages from the club's scorecard image, read Nov 16 2026
+ {n:'Gold',c:'#a8742c',hc:'0-7',rs:'72.2 / 141',y:[385,436,503,418,199,361,343,142,477,384,223,446,372,483,159,372,387,507]},
+ {n:'Green',c:'#1f4d2b',hc:'8-16',rs:'70.5 / 134',y:[362,414,485,396,174,324,326,129,457,356,196,424,362,463,140,354,365,479]},
+ {n:'White',c:'#8a8a8a',hc:'17+',rs:'68.3 / 125 (M) · 73.6 / 134 (W)',y:[342,373,449,370,160,315,316,117,430,341,162,342,329,438,132,332,331,459]},
+ {n:'Red',c:'#7a2a1f',hc:'',rs:'64.4 / 113 (M) · 68.7 / 122 (W)',y:[315,348,368,292,123,266,267,114,329,309,133,280,291,347,108,265,301,388],si:[3,1,11,5,13,7,9,15,17,4,16,8,2,18,12,10,6,14]}];
+// ---- course geometry (OpenStreetMap, from TeeUp) + tracer helpers ----
+const KX=.816,GH=930,GW=1640,YPU=1.214,G={w:[],f:[],g:[],o:[],h:[],H:[],c:[]};
+GEO.split(';').forEach(s=>{s=s.trim();if(!s)return;const i=s.indexOf(':'),k=s[0],ref=s.slice(1,i),b=s.slice(i+1).trim();if(k==='B'||k==='T')return;
+ let x=0,y=0;const pts=b.split(' ').map(d=>{const[a,c]=d.split(',').map(Number);x+=a;y+=c;return[x*KX,GH-y]});if(k==='H')G.H[+ref-1]=pts;else if(G[k])G[k].push(pts)});
+const ll2xy=(la,lo)=>[(lo+80.7775)*1e5*KX,GH-(la-35.3445)*1e5];
+const ydsU=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])*YPU;
+const onCourse=p=>p[0]>-60&&p[0]<GW+40&&p[1]>-60&&p[1]<GH+40;
+function segD(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
+function lineD(p,pts){let m=1e9;for(let i=1;i<pts.length;i++)m=Math.min(m,segD(p,pts[i-1],pts[i]));return m}
+function holeAt(p,cur){let best=0,bd=1e9;G.H.forEach((h,i)=>{let d=lineD(p,h);if(cur!=null&&(i===cur||i===(cur+1)%18))d-=25;if(d<bd){bd=d;best=i}});return best}
+const pinOf=h=>G.H[h][G.H[h].length-1],teeOf=h=>G.H[h][0];
+function greenPoly(h){const c=pinOf(h);let b=null,bd=1e9;G.g.forEach(g=>{const m=g.reduce((a,q)=>[a[0]+q[0]/g.length,a[1]+q[1]/g.length],[0,0]);const d=Math.hypot(m[0]-c[0],m[1]-c[1]);if(d<bd){bd=d;b=g}});return bd<60?b:null}
+function toGreen(h,p){const c=pinOf(h),mid=Math.round(ydsU(p,c)),g=greenPoly(h);if(!g)return{f:mid-12,m:mid,b:mid+12};
+ const L=Math.hypot(c[0]-p[0],c[1]-p[1])||1,u=[(c[0]-p[0])/L,(c[1]-p[1])/L];const pr=g.map(q=>((q[0]-p[0])*u[0]+(q[1]-p[1])*u[1])*YPU);return{f:Math.round(Math.min(...pr)),m:mid,b:Math.round(Math.max(...pr))}}
+const pth=p=>'M'+p.map(q=>q[0].toFixed(0)+' '+q[1].toFixed(0)).join('L');
+function holeBox(h,pad){const xs=[],ys=[];G.H[h].forEach(q=>{xs.push(q[0]);ys.push(q[1])});const g=greenPoly(h);if(g)g.forEach(q=>{xs.push(q[0]);ys.push(q[1])});pad=pad||45;
+ let x0=Math.min(...xs)-pad,x1=Math.max(...xs)+pad,y0=Math.min(...ys)-pad,y1=Math.max(...ys)+pad;const w=x1-x0,hh=y1-y0,s=Math.max(w,hh*0.62);return[x0-(s-w)/2,y0-(s/0.62-hh)/2,s,s/0.62]}
+const HCOL=h=>`hsl(${(h*47)%360} 70% 58%)`;
+// map: opts {box:[x,y,w,h], hole, trail:[{x,y,h,k}], dots:[{x,y,c,l}], me:[x,y], labels:true}
+function courseSVG(o){o=o||{};const b=o.box||[-20,-20,GW+40,GH+40],k=b[2]/GW;let s=`<svg viewBox="${b.map(v=>v.toFixed(0)).join(' ')}" style="width:100%;height:100%;display:block;background:#2c5a2f" preserveAspectRatio="xMidYMid meet">`;
+ s+=G.o.map(p=>`<path d="${pth(p)}Z" fill="#3a6e3a"/>`).join('')+G.f.map(p=>`<path d="${pth(p)}Z" fill="#5c9a4e"/>`).join('')+G.w.map(p=>`<path d="${pth(p)}Z" fill="#3b7fb8"/>`).join('')+G.g.map(p=>`<path d="${pth(p)}Z" fill="#8fd17a" stroke="#d9f5c9" stroke-width="${1.5*k+.6}"/>`).join('');
+ G.H.forEach((h,i)=>{const on=o.hole==null||o.hole===i;s+=`<path d="${pth(h)}" fill="none" stroke="#fff" stroke-opacity="${on?.55:.18}" stroke-width="${2*k+.8}" stroke-dasharray="${8*k+2} ${8*k+2}"/>`;
+  if(o.labels!==false){const t=h[0];s+=`<circle cx="${t[0]}" cy="${t[1]}" r="${11*Math.max(k,.35)}" fill="#14110f" opacity="${on?.85:.5}"/><text x="${t[0]}" y="${t[1]}" fill="#fff" font-size="${12*Math.max(k,.35)}" font-weight="800" text-anchor="middle" dominant-baseline="central" font-family="Inter,sans-serif">${i+1}</text>`}
+  const p=h[h.length-1];if(on)s+=`<line x1="${p[0]}" y1="${p[1]}" x2="${p[0]}" y2="${p[1]-26*Math.max(k,.3)}" stroke="#fff" stroke-width="${2*Math.max(k,.3)}"/><path d="M${p[0]} ${p[1]-26*Math.max(k,.3)}l${13*Math.max(k,.3)} ${5*Math.max(k,.3)}l-${13*Math.max(k,.3)} ${5*Math.max(k,.3)}z" fill="#e5484d"/>`});
+ const tr=o.trail||[];if(tr.length>1)s+=`<path d="${pth(tr.map(t=>[t.x,t.y]))}" fill="none" stroke="#ffd166" stroke-width="${3*Math.max(k,.3)}" stroke-linejoin="round" opacity=".9"/>`;
+ tr.forEach((t,i)=>{const big=t.k!=='move',r=(big?7:3.5)*Math.max(k,.3);s+=`<circle cx="${t.x}" cy="${t.y}" r="${r}" fill="${big?HCOL(t.h):'#ffd166'}" stroke="#14110f" stroke-width="${1.2*Math.max(k,.3)}"/>`});
+ (o.dots||[]).forEach(d=>{const r=10*Math.max(k,.35);s+=`<circle cx="${d.x}" cy="${d.y}" r="${r}" fill="${d.c}" stroke="#fff" stroke-width="${2*Math.max(k,.35)}"/>${d.l?`<text x="${d.x}" y="${d.y-r-4*Math.max(k,.35)}" fill="#fff" font-size="${13*Math.max(k,.35)}" font-weight="800" text-anchor="middle" font-family="Inter,sans-serif" paint-order="stroke" stroke="#14110f" stroke-width="${3*Math.max(k,.35)}">${d.l}</text>`:''}`});
+ if(o.me){const r=9*Math.max(k,.3);s+=`<circle cx="${o.me[0]}" cy="${o.me[1]}" r="${r*2.4}" fill="#2563eb" opacity=".25"/><circle cx="${o.me[0]}" cy="${o.me[1]}" r="${r}" fill="#2563eb" stroke="#fff" stroke-width="${2.5*Math.max(k,.3)}"/>`}
+ return s+'</svg>'}
+// live relay (cross-device). Positions are course map units, not lat/long.
+const TR_RELAY='https://ntfy.sh/',TR_TOPIC='tradition-taz-tracer-v1-k8w2p'+(/[?&]test/.test(location.search)?'-test':'');
+async function trPub(o){try{const r=await fetch(TR_RELAY+TR_TOPIC,{method:'POST',body:JSON.stringify(o)});return r.ok}catch(e){return false}}
+function trSub(fn){if(!('EventSource' in window))return null;let es;const go=()=>{try{es=new EventSource(TR_RELAY+TR_TOPIC+'/sse?since=12h');es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event&&m.event!=='message')return;fn(JSON.parse(m.message||'{}'))}catch(x){}};es.onerror=()=>{if(es.readyState===2)setTimeout(go,5000)}}catch(e){}};go();return()=>es&&es.close()}
+const PACE_MIN=[0,0,0,11,14,17];
+function roundStats(tr){const H={};tr.forEach(t=>{const o=H[t.h]=H[t.h]||{h:t.h,first:t.t,last:t.t,shots:0,pts:0,dist:0,prev:null};o.last=t.t;o.pts++;if(t.k!=='move')o.shots++;if(o.prev)o.dist+=ydsU([o.prev.x,o.prev.y],[t.x,t.y]);o.prev=t});
+ return Object.values(H).sort((a,b)=>a.first-b.first).map(o=>({h:o.h,first:o.first,last:o.last,min:Math.round((o.last-o.first)/60000),shots:o.shots,pts:o.pts,dist:Math.round(o.dist),par:PAR[o.h],exp:PACE_MIN[PAR[o.h]]}))}
+
+const QS=new URLSearchParams(location.search),DEMO=QS.has('demo'),CK='trad_cc_v1'+(DEMO?'_demo':'');
+let C;try{C=JSON.parse(localStorage.getItem(CK))}catch(e){}
+if(!C)C={id:Math.random().toString(36).slice(2,8),name:'',cart:QS.get('cart')||'',tee:1,started:false,hole:0,trail:[],q:[],keep:false,sent:0,tab:'yd'};
+if(QS.get('cart')&&!C.started)C.cart=QS.get('cart');
+const ME={pos:null,acc:null,t:0,err:'',open:true,watch:null,lock:null,simT:null};
+const $=s=>document.querySelector(s);
+function save(){try{localStorage.setItem(CK,JSON.stringify(C))}catch(e){}}
+function toast(x){const t=$('#toast');t.textContent=x;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)}
+const clk=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const nowT=()=>DEMO?(ME.simT||Date.now()):Date.now();
+
+// ---------- logging a dot ----------
+function logDot(k){if(!ME.pos)return false;const p=ME.pos;if(!onCourse(p))return false;
+ const h=C.hole,d={x:Math.round(p[0]),y:Math.round(p[1]),h,k,t:nowT(),a:ME.acc==null?null:Math.round(ME.acc)};C.trail.push(d);
+ const msg={v:1,id:C.id,n:C.name,c:C.cart,...d};C.q.push(msg);save();mirror(msg);flush();return true}
+function mirror(m){try{const s=liveGet();s.pings=s.pings||[];s.pings.push(m);if(s.pings.length>1500)s.pings.splice(0,s.pings.length-1500);liveSet(s)}catch(e){}}
+let FL=false;async function flush(){if(DEMO){C.q=[];save();return}if(FL||!C.q.length||!navigator.onLine)return;FL=true;
+ while(C.q.length){const ok=await trPub(C.q[0]);if(!ok)break;C.q.shift();C.sent++;save()}FL=false;paintStat()}
+window.addEventListener('online',flush);setInterval(flush,20000);
+
+// ---------- GPS ----------
+function onFix(lat,lon,accM){const p=ll2xy(lat,lon);ME.pos=p;ME.acc=accM*1.0936;ME.t=Date.now();ME.err='';
+ if(!onCourse(p)){ME.err='off';paint();return}
+ const auto=holeAt(p,C.hole);if(auto!==C.hole&&(auto===(C.hole+1)%18||lineD(p,G.H[C.hole])>140))C.hole=auto;
+ const last=C.trail[C.trail.length-1];
+ if(ME.open){if(ME.acc<70){logDot('open');ME.open=false}}
+ else if(ME.acc<50&&(!last||ydsU([last.x,last.y],p)>18||(nowT()-last.t>120000&&ydsU([last.x,last.y],p)>6)))logDot('move');
+ paint()}
+function gpsStart(){if(DEMO)return;if(!('geolocation' in navigator)){ME.err='none';paint();return}
+ if(ME.watch!=null)return;ME.watch=navigator.geolocation.watchPosition(p=>onFix(p.coords.latitude,p.coords.longitude,p.coords.accuracy),
+  e=>{ME.err=e.code===1?'denied':'wait';paint()},{enableHighAccuracy:true,maximumAge:0,timeout:20000});lockScreen()}
+function gpsStop(){if(ME.watch!=null){navigator.geolocation.clearWatch(ME.watch);ME.watch=null}}
+async function lockScreen(){if(!C.keep||!('wakeLock' in navigator)||document.hidden)return;try{ME.lock=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!C.started)return;if(document.hidden){gpsStop();ME.lock=null}else{ME.open=true;gpsStart();flush();paint()}});
+
+// ---------- demo: simulated golfer so the pitch works off the course ----------
+function simShot(){if(!ME.simT)ME.simT=new Date().setHours(9,12,0,0);const h=C.hole,line=G.H[h],pin=pinOf(h);
+ let p=ME.pos&&onCourse(ME.pos)&&lineD(ME.pos,line)<160?ME.pos:teeOf(h);const left=ydsU(p,pin);
+ if(left<4){C.hole=(h+1)%18;p=teeOf(C.hole);ME.simT+=90000+Math.random()*90000;ME.pos=[p[0]+3,p[1]+3];ME.acc=5;logDot('open');paint();return}
+ let go=left<30?left-(Math.random()*6):left<120?left-8-Math.random()*14:Math.min(left-25,PAR[h]===3?left-10:230+Math.random()*40);
+ go=Math.max(go,left<30?left-1:20);let f=go/Math.max(left,1);const L=line.reduce((a,q,i)=>i?a+Math.hypot(q[0]-line[i-1][0],q[1]-line[i-1][1]):0,0);
+ // aim: walk along the hole line toward the pin
+ let tgt=pin;if(left>120){let best=null,bd=1e9;for(let s=0;s<=60;s++){const q=along(line,s/60);const d=Math.abs(ydsU(p,q)-go);if(d<bd&&ydsU(q,pin)<left){bd=d;best=q}}tgt=best||pin}
+ else tgt=[p[0]+(pin[0]-p[0])*f,p[1]+(pin[1]-p[1])*f];
+ const sp=left>120?14:left>30?6:0;const np=[tgt[0]+(Math.random()-.5)*sp,tgt[1]+(Math.random()-.5)*sp];
+ // the cart drive in between (a few "move" dots, as if the screen were on)
+ const steps=left>120?3:1;for(let i=1;i<steps;i++){ME.simT+=25000;ME.pos=[p[0]+(np[0]-p[0])*i/steps+(Math.random()-.5)*20,p[1]+(np[1]-p[1])*i/steps+(Math.random()-.5)*20];ME.acc=8;logDot('move')}
+ ME.simT+=left>120?200000+Math.random()*80000:left>30?170000+Math.random()*60000:110000+Math.random()*60000;ME.pos=np;ME.acc=4+Math.random()*5;logDot('open');paint()}
+function along(pts,f){let L=0;const seg=[];for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(d);L+=d}let t=f*L;
+ for(let i=0;i<seg.length;i++){if(t<=seg[i]||i===seg.length-1){const r=seg[i]?Math.min(1,t/seg[i]):0;return[pts[i][0]+(pts[i+1][0]-pts[i][0])*r,pts[i][1]+(pts[i+1][1]-pts[i][1])*r]}t-=seg[i]}}
+
+// ---------- actions ----------
+function start(){const n=($('#nm')||{}).value||'',c=($('#ct')||{}).value||'';if(!n.trim()){toast('Add your first name');return}
+ C.name=n.trim().slice(0,20);C.cart=c.trim().slice(0,4);C.started=true;C.startT=nowT();C.trail=[];C.hole=0;save();ME.open=true;
+ if(DEMO){ME.simT=new Date().setHours(9,12,0,0);ME.pos=teeOf(0);ME.acc=5;logDot('open')}else gpsStart();C.tab='yd';paint()}
+function setTee(i){C.tee=i;save();paint()}
+function hole(d){C.hole=(C.hole+d+18)%18;save();paint()}
+function mark(){if(DEMO){simShot();toast('Shot logged');return}
+ if(!ME.pos||Date.now()-ME.t>30000){ME.open=true;toast('Getting your spot…');return}
+ if(logDot('mark'))toast('Shot logged on hole '+(C.hole+1));else toast('Step onto the course to log a shot');paint()}
+function keep(){C.keep=!C.keep;save();if(C.keep){lockScreen();toast('Screen stays on while this page is open')}else{try{ME.lock&&ME.lock.release()}catch(e){}ME.lock=null}paint()}
+function sendRound(){const st=roundStats(C.trail);const m={v:1,id:C.id,n:C.name,c:C.cart,k:'round',t:nowT(),holes:st.length,mins:C.trail.length?Math.round((C.trail[C.trail.length-1].t-C.trail[0].t)/60000):0,pts:C.trail.length};
+ C.q.push(m);mirror(m);save();flush();toast('Sent to the pro shop')}
+function csv(){const rows=[['time','hole','par','type','x','y','accuracy_yd','yards_to_pin']].concat(C.trail.map(t=>[new Date(t.t).toISOString(),t.h+1,PAR[t.h],t.k,t.x,t.y,t.a==null?'':t.a,Math.round(ydsU([t.x,t.y],pinOf(t.h)))]));
+ const b=new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='tradition-round-'+new Date().toISOString().slice(0,10)+'.csv';a.click()}
+let confirmEnd=false;
+function endAsk(){if(!confirmEnd){confirmEnd=true;toast('Tap End round again to finish');setTimeout(()=>confirmEnd=false,4000);return}
+ sendRound();C.started=false;C.last=C.trail;C.trail=[];C.tab='yd';save();gpsStop();confirmEnd=false;paint()}
+function tab(t){C.tab=t;save();paint()}
+
+// ---------- screens ----------
+function paintStat(){const e=$('#stat');if(!e)return;const pts=C.trail.length,last=C.trail[pts-1];
+ e.innerHTML=`${last?`Last dot <b>${clk(last.t)}</b> · `:''}<b>${pts}</b> dots saved${DEMO?' · demo':C.q.length?` · <span class="wn">${C.q.length} waiting for signal</span>`:' · <span class="ok">synced</span>'}${ME.acc&&!DEMO?` · GPS ±${Math.round(ME.acc)} yd`:''}`}
+function setup(){const T=TEES;return `<div class="pad">
+ ${DEMO?`<div class="note demo"><b>Demo mode.</b> No GPS needed: "Mark my shot" moves a pretend golfer around the real course map.</div>`:''}
+ <div class="card"><h2>Free GPS yardages</h2><div style="font-size:18px;line-height:1.45">Front, middle and back of every green, your shots traced on the map, and food ordering. <b>No download, no account.</b></div>
+ <label class="f">First name</label><input class="f" id="nm" value="${esc(C.name)}" placeholder="e.g. John" autocomplete="given-name">
+ <label class="f">Cart number <span style="font-weight:500">(on the dash sticker)</span></label><input class="f" id="ct" value="${esc(C.cart)}" inputmode="numeric" placeholder="e.g. 12">
+ <label class="f">Your tees</label><div class="tees">${T.map((t,i)=>`<button class="${C.tee===i?'on':''}" onclick="setTee(${i})" style="color:${i===2?'#ddd':t.c==='#1f4d2b'?'#6fcf8a':t.c}">${t.n}</button>`).join('')}</div>
+ <div style="height:16px"></div><button class="big" onclick="start()">Start my round</button>
+ <div class="stat" style="text-align:left">Your phone will ask to share location. Tap <b>Allow</b>. It's only used during your round.</div></div>
+ ${C.last&&C.last.length?`<button class="big ghost" onclick="C.tab='rd';C.view='last';paint()">See my last round</button>`:''}</div>`}
+function yardage(){const h=C.hole,p=ME.pos,on=p&&onCourse(p);const T=TEES[C.tee];
+ const g=on?toGreen(h,p):null;const trH=C.trail.filter(t=>t.h===h);
+ let msg='';if(!DEMO){if(ME.err==='denied')msg=`<div class="note warn"><b>Location is off for this page.</b><br>iPhone: Settings › Privacy › Location Services › Safari Websites › While Using.<br>Android: tap the lock icon next to the web address › Permissions › Location › Allow.</div>`;
+  else if(ME.err==='off')msg=`<div class="note">You're not on the course yet. Yardages start at the first tee.</div>`;else if(!p)msg=`<div class="note">Finding you… stand still for a few seconds.</div>`}
+ return `<div class="pad">${msg}
+ <div class="holebar"><button onclick="hole(-1)" aria-label="Previous hole">‹</button><div class="hn"><div class="n">Hole ${h+1}</div><div class="p">Par ${PAR[h]} · ${T.y[h]} yds ${T.n} · HCP ${SI[h]}</div></div><button onclick="hole(1)" aria-label="Next hole">›</button></div>
+ <div class="yd"><div><div class="v">${g?g.f:'–'}</div><div class="l">Front</div></div><div class="c"><div class="v">${g?g.m:'–'}</div><div class="l">Middle</div></div><div><div class="v">${g?g.b:'–'}</div><div class="l">Back</div></div></div>
+ <div class="map" id="map">${courseSVG({box:holeBox(h),hole:h,trail:trH,me:on?p:null,labels:true})}</div>
+ <div style="height:12px"></div><button class="big" onclick="mark()">${DEMO?'Mark my shot (simulate)':'Mark my shot'}</button>
+ <div class="tog ${C.keep?'on':''}" onclick="keep()"><div class="sw"></div><div class="tx">Keep screen on<small>For a phone mounted in the cart: traces the whole path, not just your shots.</small></div></div>
+ <div class="stat" id="stat"></div></div>`}
+function round(){const tr=C.view==='last'&&!C.started?C.last||[]:C.trail;const st=roundStats(tr);
+ const tot=tr.length?Math.round((tr[tr.length-1].t-tr[0].t)/60000):0,exp=st.reduce((a,o)=>a+o.exp,0),act=st.reduce((a,o)=>a+o.min,0);
+ return `<div class="pad"><div class="card" style="padding:12px"><h2>My round tracer</h2><div class="map tall">${courseSVG({trail:tr,labels:true})}</div>
+ <div class="stat">Big dots are the times you opened the app or tapped Mark, which is usually where you hit. Small dots are cart travel with the screen on.</div></div>
+ <div class="card"><h2>Hole by hole</h2>${st.length?`<table><tr><th>Hole</th><th>Par</th><th>Time</th><th>Pace</th><th>Shots marked</th></tr>${st.map(o=>{const d=o.min-o.exp;return `<tr><td><b>${o.h+1}</b></td><td>${o.par}</td><td>${o.min} min</td><td class="${d<=1?'ok':d<=4?'wn':'bd'}">${d<=1?'On pace':'+'+d+' min'}</td><td>${o.shots}</td></tr>`}).join('')}</table>
+ <div class="stat">${st.length} holes · ${Math.floor(tot/60)}h ${tot%60}m total · course pace target ${Math.floor(exp/60)}h ${exp%60}m for these holes</div>`:'<div class="stat">No dots yet. Open this page for a yardage on each shot and they\'ll show up here.</div>'}</div>
+ <div class="row"><button class="big ghost" onclick="csv()">Download (CSV)</button><button class="big ghost" onclick="sendRound()">Send to pro shop</button></div>
+ ${C.started?`<div style="height:10px"></div><button class="big m" onclick="endAsk()">End round</button>`:''}</div>`}
+function food(){return `<div class="pad"><div class="card"><h2>Order from the grill</h2><div style="font-size:18px;line-height:1.45">Order and pay on your phone. Pick it up at the bar or at the turn. Your order number shows on the pickup board.</div><div style="height:14px"></div>
+ <a href="Tradition_Rewards_App.html" style="text-decoration:none"><button class="big">Open the menu</button></a></div></div>`}
+function help(){return `<div class="pad"><div class="card"><h2>How the tracer works</h2><ol class="h">
+ <li><b>Open this page for a yardage</b> before each shot, like you normally would. Each time drops a dot on the map. That's your round tracer.</li>
+ <li><b>Lock your phone between shots.</b> That's fine. Nothing runs in the background.</li>
+ <li>Want the full cart path? Put the phone in a cart holder and turn on <b>Keep screen on</b>.</li>
+ <li>No signal on a hole? Dots are saved on your phone and sent when you're back in range.</li></ol></div>
+ <div class="card"><h2>Put it on your home screen</h2><b>iPhone (Safari):</b> tap Share <span style="font-size:20px">⎙</span> › Add to Home Screen.<br><br><b>Android (Chrome):</b> tap ⋮ › Add to Home screen (or Install app).<br><br>Then it opens like an app, one tap from your pocket.</div>
+ <div class="card"><h2>Privacy</h2><div style="font-size:15px;color:var(--mut)">Location is only read while this page is open on your screen, only on the course, and only for your round. The pro shop sees your cart's last spot to help with pace of play and to send food or help. Your phone keeps your own copy; download or clear it any time.</div>
+ <div style="height:12px"></div><button class="big ghost" onclick="if(confirm('Clear everything saved on this phone?')){localStorage.removeItem(CK);location.reload()}">Clear my data</button></div></div>`}
+function paint(){$('#chip').textContent=C.started?(C.cart?'Cart '+C.cart:C.name):(DEMO?'Demo':'GPS');
+ const v=!C.started&&C.tab==='yd'?setup():C.tab==='rd'?round():C.tab==='fd'?food():C.tab==='hp'?help():yardage();$('#view').innerHTML=v;
+ $('#nav').innerHTML=[['yd','⛳','Yardage'],['rd','〰','My round'],['fd','🍔','Order'],['hp','?','Help']].map(([k,i,l])=>`<button class="${C.tab===k?'on':''}" onclick="${k==='rd'?"C.view=''; ":''}tab('${k}')"><i>${i}</i>${l}</button>`).join('');paintStat()}
+paint();if(C.started){ME.open=true;if(DEMO){if(C.trail.length){const l=C.trail[C.trail.length-1];ME.pos=[l.x,l.y];ME.simT=l.t}}else gpsStart()}
+if('serviceWorker' in navigator&&!DEMO&&location.protocol==='https:')navigator.serviceWorker.register('cc-sw.js').catch(()=>{});
+</script></body></html>

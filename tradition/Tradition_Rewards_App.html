@@ -162,7 +162,7 @@ const isOut=(s,k)=>(s.out||[]).includes(k);
 function payOrder(no,paid,tip){const s=liveGet();const o=s.orders.find(x=>x.no===no);if(!o)return;o.tip=tip||0;o.paid=paid;o.total=Math.round((o.items.reduce((a,i)=>a+i.p*i.q,0)*(1+TAX)+o.tip)*100)/100;s.log.unshift({t:NOW(),x:`Order #${no} paid · ${paid} · ${money(o.total)}`});liveSet(s)}
 const subOf=o=>o.items.reduce((a,i)=>a+i.p*i.q,0);
 /* ===== Course groups (same model on Admin Board, Clubhouse TV and Ranger app) ===== */
-const PAR18=[4,4,3,5,4,4,3,4,5,4,4,3,5,4,4,3,4,5];
+const PAR18=[4,4,5,4,3,4,4,3,5,4,3,4,4,5,3,4,4,5]; // official scorecard
 const NAMES=['Whitley','Marsh','Thompson','Simmons','Lyons','Carter','Nguyen','Patel','Brooks','Reed','Foster','Hayes','Coleman','Price','Barnes','Ward','Gray','James','Bennett','Ross','Kelly','Long','Myers','Ford'];
 function rndS(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function teeLabel(t){const d=new Date(NOW());d.setHours(Math.floor(t/60),t%60,0,0);return hm(d)}

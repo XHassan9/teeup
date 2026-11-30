@@ -156,6 +156,16 @@ footer .bot{border-top:1px solid #2b211d;margin-top:40px;padding-top:20px;displa
  .concept{bottom:84px}
  body{padding-bottom:76px}
 }
+.fullmenu{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.fullmenu .mc{background:#fff;border:1px solid var(--line,#e4e0d8);border-radius:16px;padding:16px 18px}
+.fullmenu h3{margin:0 0 6px;font-family:"Libre Caslon Text",Georgia,serif;color:var(--maroon,#841617);font-size:20px}
+.fullmenu .mn{margin:0 0 6px;color:var(--mut,#6f6a64);font-size:14px}
+.fullmenu .mr{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px dashed #e4e0d8;font-size:16px}
+.fullmenu .mr b{white-space:nowrap}
+.callahead{display:flex;align-items:center;gap:16px;justify-content:space-between;background:#f3ece0;border-radius:16px;padding:14px 18px;margin-top:18px;flex-wrap:wrap}
+.callahead a{color:inherit;font-weight:700}
+.btnp{border:1px solid #c9bfae;border-radius:10px;padding:8px 14px;text-decoration:none}
+@media(max-width:900px){.fullmenu{grid-template-columns:1fr 1fr}}@media(max-width:600px){.fullmenu{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -236,14 +246,10 @@ footer .bot{border-top:1px solid #2b211d;margin-top:40px;padding-top:20px;displa
 </div></section>
 
 <section id="grill"><div class="wrap">
- <div class="sh"><div><div class="kick">Pub &amp; Grill</div><h2>Hot dogs at the turn. Burgers after.</h2><p>Order at the counter, or send your order from the course and pick it up at the turn. Daily food and drink specials.</p></div></div>
- <div class="menu">
-  <div><span>Egg &amp; Cheese Sandwich</span><b>$3.25</b></div><div><span>Hot Dog</span><b>$4.50</b></div>
-  <div><span>Sausage/Bacon Egg &amp; Cheese</span><b>$5.50</b></div><div><span>Chili Dog</span><b>$5.00</b></div>
-  <div><span>Breakfast Platter</span><b>$7.00</b></div><div><span>Cheeseburger with fries</span><b>$9.00</b></div>
-  <div><span>Bacon Lovers BLT</span><b>$7.50</b></div><div><span>Chicken Tenders with fries</span><b>$9.00</b></div>
- </div>
- <p style="color:var(--mut);font-size:14.5px;margin-top:14px">Menu shown from the club's posted Pub &amp; Grill menu; current prices at the counter.</p>
+ <div class="sh"><div><div class="kick">Pub &amp; Grill</div><h2>Hot dogs at the turn. Burgers after.</h2><p>The full menu, right here. No download needed. Order at the counter, or order from the course and pick it up at the turn.</p></div></div>
+ <div class="fullmenu"><div class="mc"><h3>Breakfast</h3><div class="mr"><span>Egg &amp; Cheese Sandwich</span><b>$3.25</b></div><div class="mr"><span>Sausage/Bacon Egg &amp; Cheese</span><b>$5.50</b></div><div class="mr"><span>Breakfast Platter<br><small style="color:#6f6a64">Two eggs, bacon or sausage, and toast</small></span><b>$7.00</b></div></div><div class="mc"><h3>Hot Dogs</h3><div class="mr"><span>Regular</span><b>$4.50</b></div><div class="mr"><span>Chili Dog</span><b>$5.00</b></div></div><div class="mc"><h3>Everyday Favorites</h3><p class="mn">Sandwiches served with chips</p><div class="mr"><span>Bacon Lovers BLT</span><b>$7.50</b></div><div class="mr"><span>Grilled Cheese</span><b>$4.00</b></div><div class="mr"><span>Grilled Cheese with ham or bacon</span><b>$6.50</b></div><div class="mr"><span>Deli Sandwich (ham or turkey)</span><b>$7.50</b></div><div class="mr"><span>Chicken Tenders with fries</span><b>$9.00</b></div><div class="mr"><span>Cheeseburger with fries</span><b>$9.00</b></div></div><div class="mc"><h3>House Made Salad Sandwiches</h3><p class="mn">Served with chips</p><div class="mr"><span>Egg Salad</span><b>$5.00</b></div><div class="mr"><span>Chicken Salad</span><b>$7.50</b></div><div class="mr"><span>Tuna Salad</span><b>$6.50</b></div></div><div class="mc"><h3>Fries</h3><div class="mr"><span>Side of Fries</span><b>$2.00</b></div><div class="mr"><span>Basket</span><b>$4.00</b></div><div class="mr"><span>Chili Cheese</span><b>$6.00</b></div></div><div class="mc"><h3>Snacks</h3><div class="mr"><span>Chips or Crackers</span><b>$1.00</b></div><div class="mr"><span>Granola Bars</span><b>$1.00</b></div><div class="mr"><span>Candy</span><b>$2.00</b></div><div class="mr"><span>Grandma's Cookies</span><b>$2.00</b></div><div class="mr"><span>Cakes &amp; Muffins</span><b>$3.00</b></div><div class="mr"><span>Cole Slaw</span><b>$1.25</b></div></div></div>
+ <div class="callahead"><div><b>Order ahead for the turn.</b> Order and pay in the Tradition Rewards app, or call <a href="tel:7045037529">(704) 503-7529, ext. 2</a>.</div><a class="btnp" href="#" onclick="window.print();return false">Print this menu</a></div>
+ <p style="color:var(--mut);font-size:14.5px;margin-top:10px">From the club's posted Pub &amp; Grill menu. Prices may have changed; current prices at the counter.</p>
 </div></section>
 
 <section class="course" id="rewards"><div class="wrap">

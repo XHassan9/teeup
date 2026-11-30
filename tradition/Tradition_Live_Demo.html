@@ -277,6 +277,12 @@ function lsBadge(){const e=document.getElementById('lsBadge');
 /* every save goes up when signed in */
 const _liveSet=liveSet;liveSet=function(s){_liveSet(s);try{lsMark(s)}catch(e){}};
 
+/* ===== Public calls golfers' phones and the pickup TV can make (no staff login) ===== */
+async function rpc(fn,args){const r=await fetch(TAZ_CFG.sbUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:TAZ_CFG.sbKey,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+ const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((j&&(j.message||j.hint))||('HTTP '+r.status));return j}
+function menuItem(k){return MENU.find(x=>x.k===k)}
+function priceItem(k,mods){const m=menuItem(k);if(!m)return null;return m.p+(mods||[]).filter(x=>/\+\$/.test(x)&&(m.mods||[]).includes(x)).reduce((a,x)=>a+parseFloat(x.split('$')[1]),0)}
+
 const $=s=>document.querySelector(s);
 const SCREENS=[
  {k:'admin',n:'Admin Board',url:'Tradition_Admin_Board.html',w:1600,h:1000},

@@ -50,3 +50,33 @@ alter table public.pings add constraint pings_plain_text
 --   select id, 'Snack bar tablet', 'snackbar' from auth.users where email = 'SNACK BAR LOGIN EMAIL';
 -- insert into public.staff (user_id, name, role)
 --   select id, 'Chris Eichstaedt', 'admin' from auth.users where email = 'CHRIS EMAIL';
+
+-- 7. Daily archive: each closed business day's orders, time clock and log
+create table if not exists public.orders_history (
+  id bigint generated always as identity primary key,
+  club text not null default 'tradition',
+  day date not null,
+  data jsonb not null,
+  created_at timestamptz not null default now()
+);
+alter table public.orders_history enable row level security;
+drop policy if exists "staff add history" on public.orders_history;
+create policy "staff add history" on public.orders_history for insert to authenticated
+  with check (exists (select 1 from public.staff s where s.user_id = auth.uid() and s.club = orders_history.club));
+drop policy if exists "managers read history" on public.orders_history;
+create policy "managers read history" on public.orders_history for select to authenticated
+  using (exists (select 1 from public.staff s where s.user_id = auth.uid() and s.club = orders_history.club and s.role = 'admin'));
+grant select, insert on public.orders_history to authenticated;
+grant usage on all sequences in schema public to authenticated;
+
+-- 8. Cap on golfer phone pings: 2,000 per phone per day (stops a script from filling the database)
+create or replace function public.pings_cap() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from public.pings where device = new.device and t > now() - interval '1 day') >= 2000 then
+    raise exception 'ping limit reached';
+  end if;
+  return new;
+end $$;
+drop trigger if exists pings_cap on public.pings;
+create trigger pings_cap before insert on public.pings for each row execute function public.pings_cap();
+create index if not exists pings_device_t on public.pings (device, t);

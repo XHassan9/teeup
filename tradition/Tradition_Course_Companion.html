@@ -29,7 +29,7 @@ input.f,select.f{width:100%;padding:14px;border-radius:12px;border:1px solid var
 .yd{display:grid;grid-template-columns:1fr 1.5fr 1fr;align-items:end;text-align:center;margin:12px 0 6px}
 .yd .v{font:800 34px Inter;font-variant-numeric:tabular-nums}.yd .c .v{font-size:84px;line-height:.95;color:#fff}
 .yd .l{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:800;margin-top:4px}
-.map{height:300px;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.map{aspect-ratio:.7;height:auto;max-height:62vh;width:100%;margin:0 auto;border-radius:16px;overflow:hidden;border:1px solid var(--line)}.map svg{width:100%;height:100%}
 .map.tall{height:430px}
 .stat{font-size:14px;color:var(--mut);text-align:center;margin:10px 0 0}.stat b{color:var(--ink)}
 .row{display:flex;gap:10px}.row>*{flex:1}
@@ -39,7 +39,7 @@ input.f,select.f{width:100%;padding:14px;border-radius:12px;border:1px solid var
 table{width:100%;border-collapse:collapse;font-size:15px}th{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
 td{padding:9px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.ok{color:#7fd796}.wn{color:#f0c35a}.bd{color:#ff8a8d}
 nav{position:fixed;bottom:0;left:0;right:0;background:#0f0c0b;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:6}
-nav .in{display:flex;max-width:520px;width:100%}nav button{flex:1;border:0;background:none;color:var(--mut);padding:10px 2px 12px;font-size:12px;font-weight:800;letter-spacing:.04em}
+nav .in{display:flex;max-width:520px;width:100%}nav button{flex:1;border:0;background:none;color:var(--mut);padding:10px 2px 12px;font-size:15px;font-weight:800;letter-spacing:.02em}
 nav button i{display:block;font-style:normal;font-size:22px;margin-bottom:2px}nav button.on{color:var(--gold)}
 .note{background:#2a2216;border:1px solid #4a3b20;border-radius:14px;padding:12px 14px;font-size:15px;color:#f3e3bf;margin-bottom:12px}
 .warn{background:#3a1416;border-color:#6b2226;color:#ffd0d2}
@@ -58,7 +58,13 @@ ol.h{padding-left:20px;margin:6px 0}ol.h li{margin:6px 0}
 /* ===== Shared live data: Rewards app <-> Snack Bar portal <-> Admin Board <-> Clubhouse screen =====
    Demo: all four files share one browser storage, so open them in the same browser and they update each other.
    In production this is the Tradition by TAZ server; the screens subscribe to it the same way. */
-let LIVE_KEY='trad_live_v2'; // demo key; a signed-in staff screen switches to its own key
+let LIVE_KEY='trad_live_v2'; // demo key
+/* A staff screen (snack bar, Admin Board) opened on its own with a staff sign-in runs on the live data.
+   Inside the Live Demo (an iframe), with ?demo, or on any other page it always stays a demo. */
+const LIVE_REAL=(()=>{try{return !!localStorage.getItem('taz_sb_sess')&&window.top===window&&!/[?&](demo|sim|relay)\b/.test(location.search)&&/Snack_Bar|Admin_Board/i.test(location.pathname)}catch(e){return false}})();
+if(LIVE_REAL)LIVE_KEY='trad_live_real';
+const REG=(()=>{try{return Math.min(3,Math.max(1,+localStorage.getItem('trad_reg')||1))}catch(e){return 1}})();
+function bizDay(){try{return new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'})}catch(e){return new Date().toISOString().slice(0,10)}}
 const MENU=[
  ['Specials','turn','⛳','Turn special',7.5,'Hot dog, chips & a fountain drink',['Ketchup','Mustard','Onions','Slaw']],
  ['Specials','bkc','☕','Breakfast combo',7,'Bacon or sausage egg & cheese with coffee',['Bacon','Sausage','Biscuit','Bagel']],
@@ -94,7 +100,7 @@ const MENU=[
 ].map(([cat,k,e,n,p,d,mods,alc])=>({cat,k,e,n,p,d,mods,alc:!!alc}));
 const MI=k=>MENU.find(m=>m.k===k);
 const TAX=.0725;
-const money=n=>'$'+(Math.round(n*100)/100).toFixed(2);
+const money=n=>'$'+(Math.round((+n||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const pad2=n=>String(n).padStart(2,'0');
 function hm(d){d=new Date(d);let h=d.getHours(),m=d.getMinutes();const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+pad2(m)+' '+ap}
 const agoMin=t=>Math.max(0,Math.round((NOW()-t)/60000));
@@ -117,18 +123,19 @@ function seedLive(){
   me:{name:'Xander H.',phone:'(704) 555-0142',pts:2140,tier:'Green',card:'Visa ••4242'}};
  seedExtras(S0);return S0}
 function liveGet(){try{const s=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');if(s&&s.orders){if(!s.staff)seedExtras(s);LIVE_MEM=s;return s}}catch(e){}
- if(!LIVE_MEM){LIVE_MEM=seedLive();try{localStorage.setItem(LIVE_KEY,JSON.stringify(LIVE_MEM))}catch(e){}}return LIVE_MEM}
+ if(!LIVE_MEM){LIVE_MEM=LIVE_REAL?realSkel():seedLive();try{localStorage.setItem(LIVE_KEY,JSON.stringify(LIVE_MEM))}catch(e){}}return LIVE_MEM}
 function liveSet(s){s.v=(s.v||0)+1;LIVE_MEM=s;try{localStorage.setItem(LIVE_KEY,JSON.stringify(s))}catch(e){}try{LIVE_BC&&LIVE_BC.postMessage(s.v)}catch(e){}}
 function onLive(fn){let last=liveGet().v;const chk=()=>{const s=liveGet();if(s.v!==last){last=s.v;const c=document.getElementById('clock');if(c)c.textContent=hm(NOW());fn(s)}};
  window.addEventListener('storage',e=>{if(e.key===LIVE_KEY)chk()});try{LIVE_BC=new BroadcastChannel('trad_live');LIVE_BC.onmessage=chk}catch(e){}setInterval(chk,2000)}
-function liveReset(){if(typeof LS!=='undefined'&&LS.on)return liveGet();try{localStorage.removeItem(LIVE_KEY)}catch(e){}LIVE_MEM=null;const s=liveGet();liveSet(s);return s}
-function addOrder(o){const s=liveGet();o.no=s.nextNo++;o.t=NOW();o.status='new';o.tip=o.tip||0;o.total=Math.round((o.items.reduce((a,i)=>a+i.p*i.q,0)*(1+TAX)+o.tip)*100)/100;s.orders.push(o);
+function realSkel(){const s=seedLive();s.orders=[];s.nextNo=101;s.out=[];s.staff=[];s.log=[{t:Date.now(),x:'Live system started'}];s.day=bizDay();s.live=1;return s}
+function liveReset(){if(LIVE_REAL||(typeof LS!=='undefined'&&LS.on))return liveGet();try{localStorage.removeItem(LIVE_KEY)}catch(e){}LIVE_MEM=null;const s=liveGet();liveSet(s);return s}
+function addOrder(o){const s=liveGet();if(LIVE_REAL){const base=(REG-1)*300+100;o.no=Math.max(base,...s.orders.filter(x=>(x.reg||1)===REG).map(x=>x.no))+1;o.reg=REG;s.nextNo=Math.max(s.nextNo||0,o.no+1)}else o.no=s.nextNo++;o.u=Date.now();o.t=NOW();o.status='new';o.tip=o.tip||0;o.total=Math.round((o.items.reduce((a,i)=>a+i.p*i.q,0)*(1+TAX)+o.tip)*100)/100;s.orders.push(o);
  if(o.src==='app'&&o.mem){s.me.pts+=Math.round(o.items.filter(i=>!MI(i.k).alc).reduce((a,i)=>a+i.p*i.q,0))}
  s.log.unshift({t:NOW(),x:`Order #${o.no} placed${o.src==='app'?' in the app':''} · ${o.name} · ${money(o.total)}`});s.log=s.log.slice(0,40);liveSet(s);return o}
-function setOrder(no,st){const s=liveGet();const o=s.orders.find(x=>x.no===no);if(!o)return;o.status=st;if(st==='ready')o.readyAt=NOW();liveSet(s)}
+function setOrder(no,st){const s=liveGet();const o=s.orders.find(x=>x.no===no);if(!o)return;o.status=st;o.u=Date.now();if(st==='ready')o.readyAt=NOW();liveSet(s)}
 function setStatus(patch,logx){const s=liveGet();Object.assign(s.status,patch);if(logx)s.log.unshift({t:NOW(),x:logx});liveSet(s)}
 const isOut=(s,k)=>(s.out||[]).includes(k);
-function payOrder(no,paid,tip){const s=liveGet();const o=s.orders.find(x=>x.no===no);if(!o)return;o.tip=tip||0;o.paid=paid;o.total=Math.round((o.items.reduce((a,i)=>a+i.p*i.q,0)*(1+TAX)+o.tip)*100)/100;s.log.unshift({t:NOW(),x:`Order #${no} paid · ${paid} · ${money(o.total)}`});liveSet(s)}
+function payOrder(no,paid,tip){const s=liveGet();const o=s.orders.find(x=>x.no===no);if(!o)return;o.tip=tip||0;o.paid=paid;o.u=Date.now();o.total=Math.round((o.items.reduce((a,i)=>a+i.p*i.q,0)*(1+TAX)+o.tip)*100)/100;s.log.unshift({t:NOW(),x:`Order #${no} paid · ${paid} · ${money(o.total)}`});liveSet(s)}
 const subOf=o=>o.items.reduce((a,i)=>a+i.p*i.q,0);
 /* ===== Course groups (same model on Admin Board, Clubhouse TV and Ranger app) ===== */
 const PAR18=[4,4,5,4,3,4,4,3,5,4,3,4,4,5,3,4,4,5]; // official scorecard
@@ -173,58 +180,73 @@ function csvDown(name,rows){try{const b=new Blob([rows.map(r=>r.map(c=>'"'+Strin
    course status, the time clock and the log. Works offline: changes wait on the device
    and go up when the connection is back. */
 const LS={on:false,base:0,dirty:new Set(),snap:{},busy:false,off:false,role:null,err:'',timer:null};
+const LS_META='trad_live_meta';
+function lsSaveMeta(){try{localStorage.setItem(LS_META,JSON.stringify({dirty:[...LS.dirty],snap:LS.snap,base:LS.base}))}catch(e){}}
+function lsLoadMeta(){try{const m=JSON.parse(localStorage.getItem(LS_META)||'null');if(m){LS.dirty=new Set(m.dirty||[]);LS.snap=m.snap||{};LS.base=m.base||0;return true}}catch(e){}return false}
 const LS_SKIP=new Set(['v','sim']);
 const ORANK={new:0,cooking:1,ready:2,done:3};
-function lsOK(){return typeof SB_ON!=='undefined'&&SB_ON&&typeof sbSess==='function'&&!!sbSess()&&!/[?&]demo/.test(location.search)}
+function lsOK(){return LIVE_REAL&&typeof SB_ON!=='undefined'&&SB_ON&&typeof sbSess==='function'&&!!sbSess()}
 function lsKeys(s){const k={};Object.keys(s).forEach(x=>{if(!LS_SKIP.has(x))k[x]=JSON.stringify(s[x])});return k}
+const LS_SPECIAL=new Set(['orders','staff','log','out','status']);
 function lsMerge(r,l){
  const m=JSON.parse(JSON.stringify(r));
- Object.keys(l).forEach(k=>{if(!LS_SKIP.has(k)&&LS.dirty.has(k))m[k]=JSON.parse(JSON.stringify(l[k]))});
- /* orders: union, a step forward always wins, payment always sticks */
- const R=r.orders||[],L=l.orders||[],key=o=>o.no+'|'+o.t,rb={};R.forEach(o=>rb[key(o)]=o);
- const out=JSON.parse(JSON.stringify(R));const ob={};out.forEach(o=>ob[key(o)]=o);
- let mx=Math.max(r.nextNo||0,l.nextNo||0,...R.map(o=>o.no+1),...L.map(o=>o.no+1));
- L.forEach(o=>{const t=ob[key(o)];if(!t){const c=JSON.parse(JSON.stringify(o));if(out.some(x=>x.no===c.no))c.no=mx++;out.push(c);return}
-  if((ORANK[o.status]||0)>(ORANK[t.status]||0)){t.status=o.status;if(o.readyAt)t.readyAt=o.readyAt}
-  if(/pickup/i.test(t.paid)&&!/pickup/i.test(o.paid)){t.paid=o.paid;t.tip=o.tip;t.total=o.total}});
- m.orders=out.sort((a,b)=>a.t-b.t);m.nextNo=mx;
+ Object.keys(l).forEach(k=>{if(!LS_SKIP.has(k)&&!LS_SPECIAL.has(k)&&LS.dirty.has(k))m[k]=JSON.parse(JSON.stringify(l[k]))});
+ /* orders: union; for the same order the latest change wins (so Undo and Void work) */
+ const R=r.orders||[],L=l.orders||[],key=o=>o.no+'|'+o.t,out=JSON.parse(JSON.stringify(R)),ob={};out.forEach(o=>ob[key(o)]=o);
+ L.forEach(o=>{const t=ob[key(o)];if(!t){if(!out.some(x=>x.no===o.no&&x.t!==o.t))out.push(JSON.parse(JSON.stringify(o)));else{const c=JSON.parse(JSON.stringify(o));c.no=Math.max(...out.map(x=>x.no))+1;out.push(c)}return}
+  if((o.u||0)>(t.u||0))Object.assign(t,JSON.parse(JSON.stringify(o)))});
+ m.orders=out.sort((a,b)=>a.t-b.t);m.nextNo=Math.max(r.nextNo||0,l.nextNo||0,...out.map(o=>o.no+1));
+ /* sold-out list: apply only what this device added or removed */
+ if(LS.dirty.has('out')){const sn=JSON.parse(LS.snap.out||'[]'),lo=l.out||[];const add=lo.filter(x=>!sn.includes(x)),rem=sn.filter(x=>!lo.includes(x));m.out=[...new Set((r.out||[]).filter(x=>!rem.includes(x)).concat(add))]}
+ /* course status: apply only the fields this device changed */
+ if(LS.dirty.has('status')){const sn=JSON.parse(LS.snap.status||'{}'),ls=l.status||{};m.status={...(r.status||{})};Object.keys(ls).forEach(k=>{if(JSON.stringify(ls[k])!==JSON.stringify(sn[k]))m.status[k]=ls[k]})}
  /* staff time clock: the latest punch wins */
- if(r.staff&&l.staff){const pt=p=>Math.max(p.in||0,p.out||0);m.staff=r.staff.map(p=>{const q=l.staff.find(x=>x.id===p.id);return q&&pt(q)>pt(p)?q:p})}
- /* log: union */
+ if(r.staff&&l.staff){const pt=p=>Math.max(p.in||0,p.out||0);const ids=new Set([...r.staff,...l.staff].map(p=>p.id));m.staff=[...ids].map(id=>{const p=r.staff.find(x=>x.id===id),q=l.staff.find(x=>x.id===id);return !p?q:!q?p:pt(q)>pt(p)?q:p})}
  const seen=new Set(),lg=[];[...(l.log||[]),...(r.log||[])].sort((a,b)=>b.t-a.t).forEach(e=>{const k=e.t+e.x;if(!seen.has(k)){seen.add(k);lg.push(e)}});m.log=lg.slice(0,60);
  return m}
-async function lsReq(path,opt){const at=await sbToken();if(!at)throw new Error('signin');opt=opt||{};
+/* New business day: archive yesterday, start clean */
+async function lsRoll(m){const today=bizDay();if(m.day===today)return m;
+ if(m.day&&(m.orders||[]).length){await lsReq('orders_history',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({club:'tradition',day:m.day,data:{orders:m.orders,staff:m.staff,log:m.log}})})}
+ m.orders=[];m.nextNo=101;m.out=[];m.log=[{t:Date.now(),x:'New day · '+today}];(m.staff||[]).forEach(p=>{p.in=null;p.out=null});m.day=today;return m}
+async function lsReq(path,opt){const at=await sbToken();if(!at)throw new Error(sbSess()?'net':'signin');opt=opt||{};
  const r=await fetch(TAZ_CFG.sbUrl+'/rest/v1/'+path,{...opt,headers:{apikey:TAZ_CFG.sbKey,Authorization:'Bearer '+at,'Content-Type':'application/json',...(opt.headers||{})}});
  const t=await r.text();if(!r.ok){const e=new Error(t||('HTTP '+r.status));e.status=r.status;throw e}return t?JSON.parse(t):null}
-function lsApply(data,v){const cur=liveGet();data.v=(cur.v||0)+1;if(cur.sim)data.sim=cur.sim;LIVE_MEM=data;try{localStorage.setItem(LIVE_KEY,JSON.stringify(data))}catch(e){}LS.base=v;LS.snap=lsKeys(data);try{LIVE_BC&&LIVE_BC.postMessage(data.v)}catch(e){}}
-function lsMark(s){if(!LS.on)return;const k=lsKeys(s);Object.keys(k).forEach(x=>{if(k[x]!==LS.snap[x])LS.dirty.add(x)});clearTimeout(LS.timer);LS.timer=setTimeout(lsPush,250);lsBadge()}
+function lsApply(data,v){delete data.sim;const cur=liveGet();data.v=(cur.v||0)+1;if(cur.sim)data.sim=cur.sim;LIVE_MEM=data;try{localStorage.setItem(LIVE_KEY,JSON.stringify(data))}catch(e){}LS.base=v;LS.snap=lsKeys(data);lsSaveMeta();try{LIVE_BC&&LIVE_BC.postMessage(data.v)}catch(e){}}
+function lsMark(s){if(!LS.on)return;const k=lsKeys(s);Object.keys(k).forEach(x=>{if(k[x]!==LS.snap[x])LS.dirty.add(x)});lsSaveMeta();clearTimeout(LS.timer);LS.timer=setTimeout(lsPush,250);lsBadge()}
 async function lsPush(){if(!LS.on||LS.busy||!LS.dirty.size)return;LS.busy=true;
  try{for(let i=0;i<4;i++){
   const rows=await lsReq('live_state?id=eq.tradition&select=v,data');const loc=liveGet();
   if(!rows.length){await lsReq('live_state',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id:'tradition',v:1,data:loc})});LS.dirty.clear();lsApply(loc,1);break}
-  const r=rows[0];const m=lsMerge(r.data||{},loc);
+  const r=rows[0];const m=await lsRoll(lsMerge(r.data||{},loc));
   const up=await lsReq('live_state?id=eq.tradition&v=eq.'+r.v,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({v:r.v+1,data:m})});
   if(up&&up.length){LS.dirty.clear();lsApply(m,r.v+1);break}}
+  lsSaveMeta();
   LS.off=false;LS.err=''}
  catch(e){if(e.message==='signin'){LS.on=false;LS.err='Signed out'}else{LS.off=true;LS.err=e.status?('Server said '+e.status):'No connection'}}
  LS.busy=false;lsBadge();if(LS.dirty.size&&LS.on)setTimeout(lsPush,LS.off?5000:400)}
 async function lsPull(){if(!LS.on||LS.busy)return;
  try{const rows=await lsReq('live_state?id=eq.tradition&select=v');LS.off=false;
-  if(!rows.length){const c=JSON.parse(JSON.stringify(liveGet()));c.orders=[];c.nextNo=101;c.out=[];c.log=[{t:Date.now(),x:'Live system started'}];delete c.sim;
+  if(!rows.length){const c=realSkel();delete c.sim;
    await lsReq('live_state',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id:'tradition',v:1,data:c})});lsApply(c,1);LS.dirty.clear();return}
   if(rows[0].v!==LS.base){const d=await lsReq('live_state?id=eq.tradition&select=v,data');const r=d[0];
-   const m=LS.dirty.size?lsMerge(r.data,liveGet()):r.data;lsApply(m,r.v);if(LS.dirty.size)lsPush()}}
+   const m=LS.dirty.size?lsMerge(r.data,liveGet()):r.data;lsApply(m,r.v);if(m.day!==bizDay())LS.dirty.add('day');if(LS.dirty.size)lsPush()}
+  else if(LS.dirty.size)lsPush()}
  catch(e){if(e.message==='signin'){LS.on=false;LS.err='Signed out'}else LS.off=true}
  lsBadge()}
-async function lsStart(){if(!lsOK())return false;
- try{const me=await lsReq('staff?select=role,name');if(!me.length){LS.err='This login is not on the staff list yet';lsBadge();return false}LS.role=me[0].role||'admin'}
- catch(e){LS.err=e.message==='signin'?'Please sign in again':'Could not reach the server';lsBadge();return false}
- LIVE_KEY='trad_live_real';LIVE_MEM=null;LS.on=true;LS.snap=lsKeys(liveGet());await lsPull();
- if(!LS.iv){LS.iv=setInterval(lsPull,3000);window.addEventListener('online',()=>{lsPull();lsPush()})}
+async function lsStart(){LS.tried=true;if(!lsOK()){lsBadge();return false}
+ try{const me=await lsReq('staff?select=role,name');if(!me.length){LS.err='This login is not on the staff list yet';lsBadge();return false}LS.role=me[0].role||'admin';try{localStorage.setItem('trad_role',LS.role)}catch(e){}}
+ catch(e){const cached=(()=>{try{return localStorage.getItem('trad_role')}catch(x){return null}})();
+  if(e.message!=='signin'&&cached){LS.role=cached;LS.off=true}else{LS.err=e.message==='signin'?'Please sign in again':'Could not reach the server';lsBadge();return false}}
+ LIVE_MEM=null;LS.on=true;if(!lsLoadMeta()){LS.snap=lsKeys(liveGet())}await lsPull();
+ if(!LS.iv){LS.iv=setInterval(()=>{if(!document.hidden)lsPull()},5000);window.addEventListener('online',()=>{lsPull();lsPush()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)lsPull()})}
  lsBadge();return true}
-function lsBadge(){const e=document.getElementById('lsBadge');if(!e)return;
- const st=!LS.on?['ls-demo','Demo · connect']:LS.off?['ls-off',LS.dirty.size?'Offline · saved':'Reconnecting']:['ls-live','Live'];
- e.className='lsb '+st[0];e.textContent='● '+st[1];e.title=LS.err||''}
+function lsBadge(){const e=document.getElementById('lsBadge');
+ const st=!LS.on?(LIVE_REAL?['ls-off','Not signed in']:['ls-demo','Demo · connect']):LS.off?['ls-off',LS.dirty.size?'Offline · saved':'Reconnecting']:['ls-live','Live'];
+ if(e){e.className='lsb '+st[0];e.textContent='● '+st[1];e.title=LS.err||''}
+ if(!LIVE_REAL)return;let b=document.getElementById('lsBar');
+ if(!b){b=document.createElement('div');b.id='lsBar';b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:999;background:#b42318;color:#fff;font:800 20px/1.3 Inter,system-ui,sans-serif;text-align:center;padding:14px;display:none';b.onclick=()=>{if(typeof lsClick==='function')lsClick()};document.body&&document.body.appendChild(b)}
+ const bad=!LS.on||LS.off;b.style.display=bad&&LS.tried?'block':'none';
+ b.textContent=!LS.on?'NOT SIGNED IN · tap here to sign in. Orders are kept on this device.':'NOT CONNECTED · orders are saved on this device and upload when the connection is back.'}
 /* every save goes up when signed in */
 const _liveSet=liveSet;liveSet=function(s){_liveSet(s);try{lsMark(s)}catch(e){}};
 
@@ -247,8 +269,8 @@ function lineD(p,pts){let m=1e9;for(let i=1;i<pts.length;i++)m=Math.min(m,segD(p
 function holeAt(p,cur){let best=0,bd=1e9;G.H.forEach((h,i)=>{let d=lineD(p,h);if(cur!=null&&(i===cur||i===(cur+1)%18))d-=25;if(d<bd){bd=d;best=i}});return best}
 const pinOf=h=>G.H[h][G.H[h].length-1],teeOf=h=>G.H[h][0];
 function greenPoly(h){const c=pinOf(h);let b=null,bd=1e9;G.g.forEach(g=>{const m=g.reduce((a,q)=>[a[0]+q[0]/g.length,a[1]+q[1]/g.length],[0,0]);const d=Math.hypot(m[0]-c[0],m[1]-c[1]);if(d<bd){bd=d;b=g}});return bd<60?b:null}
-function toGreen(h,p){const c=pinOf(h),mid=Math.round(ydsU(p,c)),g=greenPoly(h);if(!g)return{f:mid-12,m:mid,b:mid+12};
- const L=Math.hypot(c[0]-p[0],c[1]-p[1])||1,u=[(c[0]-p[0])/L,(c[1]-p[1])/L];const pr=g.map(q=>((q[0]-p[0])*u[0]+(q[1]-p[1])*u[1])*YPU);return{f:Math.round(Math.min(...pr)),m:mid,b:Math.round(Math.max(...pr))}}
+function toGreen(h,p){const c=pinOf(h),mid=Math.round(ydsU(p,c)),g=greenPoly(h);if(!g)return{f:Math.max(0,mid-12),m:mid,b:mid+12};
+ const L=Math.hypot(c[0]-p[0],c[1]-p[1])||1,u=[(c[0]-p[0])/L,(c[1]-p[1])/L];const pr=g.map(q=>((q[0]-p[0])*u[0]+(q[1]-p[1])*u[1])*YPU);return{f:Math.max(0,Math.round(Math.min(...pr))),m:mid,b:Math.max(0,Math.round(Math.max(...pr)))}}
 const pth=p=>'M'+p.map(q=>q[0].toFixed(0)+' '+q[1].toFixed(0)).join('L');
 function holeBox(h,pad){const xs=[],ys=[];G.H[h].forEach(q=>{xs.push(q[0]);ys.push(q[1])});const g=greenPoly(h);if(g)g.forEach(q=>{xs.push(q[0]);ys.push(q[1])});pad=pad||45;
  let x0=Math.min(...xs)-pad,x1=Math.max(...xs)+pad,y0=Math.min(...ys)-pad,y1=Math.max(...ys)+pad;const w=x1-x0,hh=y1-y0,s=Math.max(w,hh*0.62);return[x0-(s-w)/2,y0-(s/0.62-hh)/2,s,s/0.62]}
@@ -281,10 +303,10 @@ function trSub(fn){if(SB_ON||!('EventSource' in window))return null;let es;const
 const SBA={k:'taz_sb_sess'};
 function sbSess(){try{return JSON.parse(localStorage.getItem(SBA.k))}catch(e){return null}}
 async function sbAuth(body,grant){const r=await fetch(TAZ_CFG.sbUrl+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:TAZ_CFG.sbKey,'Content-Type':'application/json'},body:JSON.stringify(body)});
- const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.msg||'Sign-in failed');const s={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-60000,email:(j.user||{}).email};localStorage.setItem(SBA.k,JSON.stringify(s));return s}
+ const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error_description||j.msg||'Sign-in failed');e.auth=true;throw e}const s={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-60000,email:(j.user||{}).email};localStorage.setItem(SBA.k,JSON.stringify(s));return s}
 const sbLogin=(email,password)=>sbAuth({email,password},'password');
 function sbLogout(){localStorage.removeItem(SBA.k)}
-async function sbToken(){let s=sbSess();if(!s)return null;if(Date.now()>s.exp){try{s=await sbAuth({refresh_token:s.rt},'refresh_token')}catch(e){sbLogout();return null}}return s.at}
+async function sbToken(){let s=sbSess();if(!s)return null;if(Date.now()>s.exp){try{s=await sbAuth({refresh_token:s.rt},'refresh_token')}catch(e){if(e.auth){sbLogout();return null}return s.at}}return s.at}
 async function sbPings(sinceISO,untilISO,afterId){const at=await sbToken();if(!at)throw new Error('signin');let out=[],from=0;
  for(;;){const q=`${TAZ_CFG.sbUrl}/rest/v1/pings?select=*&club=eq.tradition&t=gt.${encodeURIComponent(sinceISO)}${untilISO?'&t=lt.'+encodeURIComponent(untilISO):''}${afterId?'&id=gt.'+afterId:''}&order=t.asc`;
   const r=await fetch(q,{headers:{apikey:TAZ_CFG.sbKey,Authorization:'Bearer '+at,Range:`${from}-${from+999}`}});if(r.status===401){sbLogout();throw new Error('signin')}if(!r.ok)throw new Error('read '+r.status);
@@ -388,7 +410,7 @@ function setup(){const T=TEES;return `<div class="pad">
  <label class="f">Cart number <span style="font-weight:500">(on the dash sticker)</span></label><input class="f" id="ct" value="${esc(C.cart)}" inputmode="numeric" placeholder="e.g. 12">
  <label class="f">Your tees</label><div class="tees">${T.map((t,i)=>`<button class="${C.tee===i?'on':''}" onclick="setTee(${i})" style="color:${i===2?'#ddd':t.c==='#1f4d2b'?'#6fcf8a':t.c}">${t.n}</button>`).join('')}</div>
  <div style="height:16px"></div><button class="big" onclick="start()">Start my round</button>
- <div class="stat" style="text-align:left">Your phone will ask to share location. Tap <b>Allow</b>. It's only used during your round.</div></div>
+ <div class="stat" style="text-align:left">Your phone will ask to share location. Tap <b>Allow</b>. While this page is open, your first name, cart number and spot on the course are shared with the pro shop for pace of play, and kept 30 days.</div></div>
  ${C.last&&C.last.length?`<button class="big ghost" onclick="C.tab='rd';C.view='last';paint()">See my last round</button>`:''}</div>`}
 function yardage(){const h=C.hole,p=ME.pos,on=p&&onCourse(p);const T=TEES[C.tee];
  const g=on?toGreen(h,p):null;const trH=C.trail.filter(t=>t.h===h);
@@ -410,8 +432,9 @@ function round(){const tr=C.view==='last'&&!C.started?C.last||[]:C.trail;const s
  <div class="stat">${st.length} holes · ${Math.floor(tot/60)}h ${tot%60}m total · course pace target ${Math.floor(exp/60)}h ${exp%60}m for these holes</div>`:'<div class="stat">No dots yet. Open this page for a yardage on each shot and they\'ll show up here.</div>'}</div>
  <div class="row"><button class="big ghost" onclick="csv()">Download (CSV)</button><button class="big ghost" onclick="sendRound()">Send to pro shop</button></div>
  ${C.started?`<div style="height:10px"></div><button class="big m" onclick="endAsk()">End round</button>`:''}</div>`}
-function food(){return `<div class="pad"><div class="card"><h2>Order from the grill</h2><div style="font-size:18px;line-height:1.45">Order and pay on your phone. Pick it up at the bar or at the turn. Your order number shows on the pickup board.</div><div style="height:14px"></div>
- <a href="Tradition_Rewards_App.html" style="text-decoration:none"><button class="big">Open the menu</button></a></div></div>`}
+function food(){return `<div class="pad"><div class="card"><h2>Food &amp; drinks</h2><div style="font-size:19px;line-height:1.5">Stop by the <b>Pub &amp; Grill</b> at the clubhouse, or call ahead and we'll have it ready at the turn.</div><div style="height:14px"></div>
+ <a href="tel:+17045037529" style="text-decoration:none"><button class="big">📞 Call the Pub &amp; Grill</button></a>
+ <div style="color:var(--mut);font-size:16px;margin-top:12px">Ordering and paying from your phone is coming soon.</div></div></div>`}
 function help(){return `<div class="pad"><div class="card"><h2>How the tracer works</h2><ol class="h">
  <li><b>Open this page for a yardage</b> before each shot, like you normally would. Each time drops a dot on the map. That's your round tracer.</li>
  <li><b>Lock your phone between shots.</b> That's fine. Nothing runs in the background.</li>
@@ -428,7 +451,7 @@ function paint(){const keep={};document.querySelectorAll('#view input').forEach(
  paint0();Object.keys(keep).forEach(k=>{const i=document.getElementById(k);if(i&&i.type!=='checkbox')i.value=keep[k]});if(fid){const f=document.getElementById(fid);if(f&&f.focus)f.focus()}}
 function paint0(){$('#chip').textContent=C.started?(C.cart?'Cart '+C.cart:C.name):(DEMO?'Demo':'GPS');
  const v=!C.started&&C.tab==='yd'?setup():C.tab==='rd'?round():C.tab==='fd'?food():C.tab==='hp'?help():yardage();$('#view').innerHTML=v;
- $('#nav').innerHTML=[['yd','⛳','Yardage'],['rd','〰','My round'],['fd','🍔','Order'],['hp','?','Help']].map(([k,i,l])=>`<button class="${C.tab===k?'on':''}" onclick="${k==='rd'?"C.view=''; ":''}tab('${k}')"><i>${i}</i>${l}</button>`).join('');paintStat()}
+ $('#nav').innerHTML=[['yd','⛳','Yardage'],['rd','〰','My round'],['fd','🍔','Food'],['hp','?','Help']].map(([k,i,l])=>`<button class="${C.tab===k?'on':''}" onclick="${k==='rd'?"C.view=''; ":''}tab('${k}')"><i>${i}</i>${l}</button>`).join('');paintStat()}
 paint();if(C.started){ME.open=true;if(DEMO){if(C.trail.length){const l=C.trail[C.trail.length-1];ME.pos=[l.x,l.y];ME.simT=l.t}}else gpsStart()}
 if('serviceWorker' in navigator&&!DEMO&&location.protocol==='https:')navigator.serviceWorker.register('cc-sw.js').catch(()=>{});
 </script></body></html>

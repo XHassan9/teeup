@@ -227,6 +227,14 @@ async function sbPings(sinceISO,untilISO){const at=await sbToken();if(!at)throw 
  for(;;){const q=`${TAZ_CFG.sbUrl}/rest/v1/pings?select=*&club=eq.tradition&t=gt.${encodeURIComponent(sinceISO)}${untilISO?'&t=lt.'+encodeURIComponent(untilISO):''}&order=t.asc`;
   const r=await fetch(q,{headers:{apikey:TAZ_CFG.sbKey,Authorization:'Bearer '+at,Range:`${from}-${from+999}`}});if(r.status===401){sbLogout();throw new Error('signin')}if(!r.ok)throw new Error('read '+r.status);
   const rows=await r.json();out=out.concat(rows.map(fromRow));if(rows.length<1000)break;from+=1000}return out}
+
+// invite / password-reset links from Supabase land here as #access_token=...&type=invite|recovery
+function sbLinkSession(){try{const h=new URLSearchParams(location.hash.slice(1));if(!h.get('access_token'))return null;const t=h.get('type');
+ const s={at:h.get('access_token'),rt:h.get('refresh_token'),exp:Date.now()+(+h.get('expires_in')||3600)*1000-60000};localStorage.setItem(SBA.k,JSON.stringify(s));
+ history.replaceState(null,'',location.pathname+location.search);return t||'login'}catch(e){return null}}
+async function sbSetPassword(pw){const at=await sbToken();const r=await fetch(TAZ_CFG.sbUrl+'/auth/v1/user',{method:'PUT',headers:{apikey:TAZ_CFG.sbKey,Authorization:'Bearer '+at,'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.msg||j.error_description||'Could not save password');return true}
+async function sbForgot(email){const r=await fetch(TAZ_CFG.sbUrl+'/auth/v1/recover',{method:'POST',headers:{apikey:TAZ_CFG.sbKey,'Content-Type':'application/json'},body:JSON.stringify({email,redirect_to:location.origin+location.pathname})});return r.ok}
 const PACE_MIN=[0,0,0,11,14,17];
 function roundStats(tr){const H={};tr.forEach(t=>{const o=H[t.h]=H[t.h]||{h:t.h,first:t.t,last:t.t,shots:0,pts:0,dist:0,prev:null};o.last=t.t;o.pts++;if(t.k!=='move')o.shots++;if(o.prev)o.dist+=ydsU([o.prev.x,o.prev.y],[t.x,t.y]);o.prev=t});
  return Object.values(H).sort((a,b)=>a.first-b.first).map(o=>({h:o.h,first:o.first,last:o.last,min:Math.round((o.last-o.first)/60000),shots:o.shots,pts:o.pts,dist:Math.round(o.dist),par:PAR[o.h],exp:PACE_MIN[PAR[o.h]]}))}

@@ -292,6 +292,14 @@ async function sbPings(sinceISO,untilISO){const at=await sbToken();if(!at)throw 
  for(;;){const q=`${TAZ_CFG.sbUrl}/rest/v1/pings?select=*&club=eq.tradition&t=gt.${encodeURIComponent(sinceISO)}${untilISO?'&t=lt.'+encodeURIComponent(untilISO):''}&order=t.asc`;
   const r=await fetch(q,{headers:{apikey:TAZ_CFG.sbKey,Authorization:'Bearer '+at,Range:`${from}-${from+999}`}});if(r.status===401){sbLogout();throw new Error('signin')}if(!r.ok)throw new Error('read '+r.status);
   const rows=await r.json();out=out.concat(rows.map(fromRow));if(rows.length<1000)break;from+=1000}return out}
+
+// invite / password-reset links from Supabase land here as #access_token=...&type=invite|recovery
+function sbLinkSession(){try{const h=new URLSearchParams(location.hash.slice(1));if(!h.get('access_token'))return null;const t=h.get('type');
+ const s={at:h.get('access_token'),rt:h.get('refresh_token'),exp:Date.now()+(+h.get('expires_in')||3600)*1000-60000};localStorage.setItem(SBA.k,JSON.stringify(s));
+ history.replaceState(null,'',location.pathname+location.search);return t||'login'}catch(e){return null}}
+async function sbSetPassword(pw){const at=await sbToken();const r=await fetch(TAZ_CFG.sbUrl+'/auth/v1/user',{method:'PUT',headers:{apikey:TAZ_CFG.sbKey,Authorization:'Bearer '+at,'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.msg||j.error_description||'Could not save password');return true}
+async function sbForgot(email){const r=await fetch(TAZ_CFG.sbUrl+'/auth/v1/recover',{method:'POST',headers:{apikey:TAZ_CFG.sbKey,'Content-Type':'application/json'},body:JSON.stringify({email,redirect_to:location.origin+location.pathname})});return r.ok}
 const PACE_MIN=[0,0,0,11,14,17];
 function roundStats(tr){const H={};tr.forEach(t=>{const o=H[t.h]=H[t.h]||{h:t.h,first:t.t,last:t.t,shots:0,pts:0,dist:0,prev:null};o.last=t.t;o.pts++;if(t.k!=='move')o.shots++;if(o.prev)o.dist+=ydsU([o.prev.x,o.prev.y],[t.x,t.y]);o.prev=t});
  return Object.values(H).sort((a,b)=>a.first-b.first).map(o=>({h:o.h,first:o.first,last:o.last,min:Math.round((o.last-o.first)/60000),shots:o.shots,pts:o.pts,dist:Math.round(o.dist),par:PAR[o.h],exp:PACE_MIN[PAR[o.h]]}))}
@@ -411,21 +419,28 @@ function xReviews(){const V=S.reviews;
 
 
 /* ===================== Phone tracer (QR course companion) ===================== */
-A.relay=A.relay||[];A.sel=A.sel||null;A.rp=null;A.sbRows=[];A.day=null;A.sbMsg='';A.sbLast=0;
+A.relay=A.relay||[];A.sel=A.sel||null;A.rp=null;A.sbRows=[];A.link=SB_ON?sbLinkSession():null;if(A.link==='invite'||A.link==='recovery')A.tab='tracer';A.day=null;A.sbMsg='';A.sbLast=0;
 const dayStr=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 async function sbLoad(full){if(!SB_ON||!sbSess())return;const day=A.day||dayStr(Date.now());const start=new Date(day+'T04:00:00'),end=new Date(start.getTime()+24*3600e3);
  try{const since=full||!A.sbRows.length?start.toISOString():new Date(A.sbRows[A.sbRows.length-1].t).toISOString();const rows=await sbPings(since,end.toISOString());
   if(full)A.sbRows=rows;else A.sbRows=A.sbRows.concat(rows.filter(r=>!A.sbRows.some(q=>q.sid===r.sid)));A.sbMsg='';A.sbLast=Date.now()}catch(e){A.sbMsg=e.message==='signin'?'':'Could not load: '+e.message}if(A.tab==='tracer'&&!A.rp)render()}
 setInterval(()=>{if(SB_ON&&A.tab==='tracer'&&sbSess()&&(!A.day||A.day===dayStr(Date.now())))sbLoad(false)},15000);
 async function sbDoLogin(){const e=document.getElementById('sbE').value.trim(),p=document.getElementById('sbP').value;A.sbMsg='Signing in…';render();try{await sbLogin(e,p);A.sbMsg='';await sbLoad(true)}catch(x){A.sbMsg=x.message;render()}}
+function sbSetPw(){return `<div class="card" style="max-width:460px;margin:40px auto"><h2>${A.link==='invite'?'Welcome — set your password':'Choose a new password'}</h2><div style="color:var(--mut);font-size:14px;margin-bottom:12px">At least 10 characters. You'll use it with your email to open the tracer.</div>
+ <input id="pw1" type="password" placeholder="New password" autocomplete="new-password" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#120f0d;color:var(--ink);margin-bottom:8px">
+ <input id="pw2" type="password" placeholder="Type it again" autocomplete="new-password" onkeydown="if(event.key==='Enter')sbDoSetPw()" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#120f0d;color:var(--ink);margin-bottom:10px">
+ <button onclick="sbDoSetPw()" style="width:100%;padding:12px;border-radius:10px;border:0;background:var(--gold);color:#1b1408;font-weight:800">Save password</button><div style="color:#ff8a8d;margin-top:8px;font-size:14px">${esc(A.sbMsg||'')}</div></div>`}
+async function sbDoSetPw(){const a=document.getElementById('pw1').value,b=document.getElementById('pw2').value;if(a.length<10){A.sbMsg='Use at least 10 characters.';return render()}if(a!==b){A.sbMsg="Those don't match.";return render()}
+ try{await sbSetPassword(a);A.link=null;A.sbMsg='';A.sbLast=0;render()}catch(e){A.sbMsg=e.message;render()}}
+async function sbDoForgot(){const e=document.getElementById('sbE').value.trim();if(!e){A.sbMsg='Type your email first.';return render()}A.sbMsg=(await sbForgot(e))?'If that email has a login, a reset link is on its way.':'Could not send the reset email.';render()}
 function sbSignin(){return `<div class="card" style="max-width:460px;margin:40px auto"><h2>Staff sign-in</h2><div style="color:var(--mut);font-size:14px;margin-bottom:12px">Cart positions are private. Sign in with your staff login to see the tracer.</div>
  <input id="sbE" type="email" placeholder="Email" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#120f0d;color:var(--ink);margin-bottom:8px">
  <input id="sbP" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')sbDoLogin()" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#120f0d;color:var(--ink);margin-bottom:10px">
- <button onclick="sbDoLogin()" style="width:100%;padding:12px;border-radius:10px;border:0;background:var(--gold);color:#1b1408;font-weight:800">Sign in</button><div style="color:#ff8a8d;margin-top:8px;font-size:14px">${esc(A.sbMsg||'')}</div></div>`}
+ <button onclick="sbDoLogin()" style="width:100%;padding:12px;border-radius:10px;border:0;background:var(--gold);color:#1b1408;font-weight:800">Sign in</button><div style="margin-top:10px;font-size:14px"><a href="#" onclick="sbDoForgot();return false" style="color:var(--mut)">Forgot password?</a></div><div style="color:#ff8a8d;margin-top:8px;font-size:14px">${esc(A.sbMsg||'')}</div></div>`}
 function pingsAll(){const seen=new Set(),out=[];(SB_ON?A.sbRows:[...(liveGet().pings||[]),...A.relay]).forEach(m=>{if(!m||!m.id)return;const k=m.id+'|'+m.t+'|'+m.k;if(seen.has(k))return;seen.add(k);out.push(m)});return out.sort((a,b)=>a.t-b.t)}
 function phones(){const P={};pingsAll().forEach(m=>{const o=P[m.id]=P[m.id]||{id:m.id,n:m.n,c:m.c,tr:[],done:false};if(m.k==='round'){o.done=true;return}o.n=m.n||o.n;o.c=m.c||o.c;o.tr.push(m)});
  return Object.values(P).filter(o=>o.tr.length).map(o=>{const l=o.tr[o.tr.length-1];const onH=o.tr.filter(t=>t.h===l.h);const min=Math.round((l.t-onH[0].t)/60000);return{...o,last:l,ago:Math.round(((SB_ON?Date.now():NOW())-l.t)/60000),hmin:min,hexp:PACE_MIN[PAR[l.h]]}}).sort((a,b)=>b.last.t-a.last.t)}
-function xTracer(){if(SB_ON&&!sbSess())return sbSignin();if(SB_ON&&!A.sbLast&&!A.sbMsg){A.sbMsg='Loading…';sbLoad(true)}const L=phones(),now=NOW();const col=o=>o.done?'#888':o.ago<=4?'#3fae5c':o.ago<=12?'#e0a526':'#888';
+function xTracer(){if(SB_ON&&(A.link==='invite'||A.link==='recovery'))return sbSetPw();if(SB_ON&&!sbSess())return sbSignin();if(SB_ON&&!A.sbLast&&!A.sbMsg){A.sbMsg='Loading…';sbLoad(true)}const L=phones(),now=NOW();const col=o=>o.done?'#888':o.ago<=4?'#3fae5c':o.ago<=12?'#e0a526':'#888';
  if(!A.sel&&L.length)A.sel=L[0].id;const sel=L.find(o=>o.id===A.sel);
  const dots=L.filter(o=>!o.done&&o.ago<240).map(o=>({x:o.last.x,y:o.last.y,c:col(o),l:o.c?'Cart '+o.c:o.n}));
  const st=sel?roundStats(sel.tr):[];

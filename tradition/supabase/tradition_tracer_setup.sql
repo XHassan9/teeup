@@ -45,6 +45,13 @@ drop policy if exists "staff can see own row" on public.staff;
 create policy "staff can see own row" on public.staff
   for select to authenticated using (user_id = auth.uid());
 
+-- 3b. Table permissions (new Supabase projects don't grant these automatically)
+grant usage on schema public to anon, authenticated;
+grant insert on public.pings to anon, authenticated;
+grant select on public.pings to authenticated;
+grant select on public.staff to authenticated;
+grant usage on all sequences in schema public to anon, authenticated;
+
 -- 4. Keep 30 days of history, then clean up automatically (runs 3:15 AM UTC daily)
 create extension if not exists pg_cron;
 select cron.unschedule(jobid) from cron.job where jobname = 'tradition-pings-cleanup';

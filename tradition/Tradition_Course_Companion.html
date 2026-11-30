@@ -204,15 +204,15 @@ function courseSVG(o){o=o||{};const b=o.box||[-20,-20,GW+40,GH+40],k=b[2]/GW;let
  if(o.me){const r=9*Math.max(k,.3);s+=`<circle cx="${o.me[0]}" cy="${o.me[1]}" r="${r*2.4}" fill="#2563eb" opacity=".25"/><circle cx="${o.me[0]}" cy="${o.me[1]}" r="${r}" fill="#2563eb" stroke="#fff" stroke-width="${2.5*Math.max(k,.3)}"/>`}
  return s+'</svg>'}
 // ---- backend: private Supabase when configured, public relay for demos ----
-const TAZ_CFG={sbUrl:'',sbKey:'',appUrl:'https://tradition.usetaz.com/'}; // filled in at setup
+const TAZ_CFG={sbUrl:'https://luxnuxwievwnjlmdresn.supabase.co',sbKey:'sb_publishable_pr2V0ua7tA1myeQiF39cnA_o9cmWkSo',appUrl:'https://tradition.usetaz.com/'}; // filled in at setup
 const SB_ON=!!(TAZ_CFG.sbUrl&&TAZ_CFG.sbKey)&&!/[?&]relay/.test(location.search);
 const TR_RELAY='https://ntfy.sh/',TR_TOPIC='tradition-taz-tracer-v1-k8w2p'+(/[?&]test/.test(location.search)?'-test':'');
 const KMAP={open:'open',move:'move',mark:'mark',chk:'chk',round:'round'};
 function toRow(o){return{device:String(o.id).slice(0,16),golfer:(o.n||'').slice(0,20)||null,cart:(o.c||'').slice(0,4)||null,hole:o.h==null?null:o.h,x:o.x==null?null:Math.round(o.x),y:o.y==null?null:Math.round(o.y),kind:KMAP[o.k]||'mark',acc:o.a==null?null:Math.min(500,Math.round(o.a)),rf:o.rf==null?null:Math.round(o.rf),t:new Date(o.t).toISOString()}}
 function fromRow(r){return{id:r.device,n:r.golfer||'',c:r.cart||'',h:r.hole,x:r.x,y:r.y,k:r.kind,a:r.acc,rf:r.rf,t:Date.parse(r.t),sid:r.id}}
 async function trPub(o){try{
- if(SB_ON){const r=await fetch(TAZ_CFG.sbUrl+'/rest/v1/pings',{method:'POST',headers:{apikey:TAZ_CFG.sbKey,Authorization:'Bearer '+TAZ_CFG.sbKey,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(toRow(o))});
-  return r.ok||r.status===400||r.status===403} // 400/403 = rejected row; drop it rather than retry forever
+ if(SB_ON){const r=await fetch(TAZ_CFG.sbUrl+'/rest/v1/pings',{method:'POST',headers:{apikey:TAZ_CFG.sbKey,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(toRow(o))});
+  return r.ok||r.status===400||r.status===401||r.status===403} // 400/401/403 = rejected row; drop it rather than retry forever
  const r=await fetch(TR_RELAY+TR_TOPIC,{method:'POST',body:JSON.stringify(o)});return r.ok}catch(e){return false}}
 function trSub(fn){if(SB_ON||!('EventSource' in window))return null;let es;const go=()=>{try{es=new EventSource(TR_RELAY+TR_TOPIC+'/sse?since=12h');es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event&&m.event!=='message')return;fn(JSON.parse(m.message||'{}'))}catch(x){}};es.onerror=()=>{if(es.readyState===2)setTimeout(go,5000)}}catch(e){}};go();return()=>es&&es.close()}
 // staff sign-in (Supabase Auth, email + password) and reads

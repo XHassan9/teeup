@@ -203,10 +203,30 @@ function courseSVG(o){o=o||{};const b=o.box||[-20,-20,GW+40,GH+40],k=b[2]/GW;let
  (o.dots||[]).forEach(d=>{const r=10*Math.max(k,.35);s+=`<circle cx="${d.x}" cy="${d.y}" r="${r}" fill="${d.c}" stroke="#fff" stroke-width="${2*Math.max(k,.35)}"/>${d.l?`<text x="${d.x}" y="${d.y-r-4*Math.max(k,.35)}" fill="#fff" font-size="${13*Math.max(k,.35)}" font-weight="800" text-anchor="middle" font-family="Inter,sans-serif" paint-order="stroke" stroke="#14110f" stroke-width="${3*Math.max(k,.35)}">${d.l}</text>`:''}`});
  if(o.me){const r=9*Math.max(k,.3);s+=`<circle cx="${o.me[0]}" cy="${o.me[1]}" r="${r*2.4}" fill="#2563eb" opacity=".25"/><circle cx="${o.me[0]}" cy="${o.me[1]}" r="${r}" fill="#2563eb" stroke="#fff" stroke-width="${2.5*Math.max(k,.3)}"/>`}
  return s+'</svg>'}
-// live relay (cross-device). Positions are course map units, not lat/long.
+// ---- backend: private Supabase when configured, public relay for demos ----
+const TAZ_CFG={sbUrl:'',sbKey:'',appUrl:'https://tradition.usetaz.com/'}; // filled in at setup
+const SB_ON=!!(TAZ_CFG.sbUrl&&TAZ_CFG.sbKey)&&!/[?&]relay/.test(location.search);
 const TR_RELAY='https://ntfy.sh/',TR_TOPIC='tradition-taz-tracer-v1-k8w2p'+(/[?&]test/.test(location.search)?'-test':'');
-async function trPub(o){try{const r=await fetch(TR_RELAY+TR_TOPIC,{method:'POST',body:JSON.stringify(o)});return r.ok}catch(e){return false}}
-function trSub(fn){if(!('EventSource' in window))return null;let es;const go=()=>{try{es=new EventSource(TR_RELAY+TR_TOPIC+'/sse?since=12h');es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event&&m.event!=='message')return;fn(JSON.parse(m.message||'{}'))}catch(x){}};es.onerror=()=>{if(es.readyState===2)setTimeout(go,5000)}}catch(e){}};go();return()=>es&&es.close()}
+const KMAP={open:'open',move:'move',mark:'mark',chk:'chk',round:'round'};
+function toRow(o){return{device:String(o.id).slice(0,16),golfer:(o.n||'').slice(0,20)||null,cart:(o.c||'').slice(0,4)||null,hole:o.h==null?null:o.h,x:o.x==null?null:Math.round(o.x),y:o.y==null?null:Math.round(o.y),kind:KMAP[o.k]||'mark',acc:o.a==null?null:Math.min(500,Math.round(o.a)),rf:o.rf==null?null:Math.round(o.rf),t:new Date(o.t).toISOString()}}
+function fromRow(r){return{id:r.device,n:r.golfer||'',c:r.cart||'',h:r.hole,x:r.x,y:r.y,k:r.kind,a:r.acc,rf:r.rf,t:Date.parse(r.t),sid:r.id}}
+async function trPub(o){try{
+ if(SB_ON){const r=await fetch(TAZ_CFG.sbUrl+'/rest/v1/pings',{method:'POST',headers:{apikey:TAZ_CFG.sbKey,Authorization:'Bearer '+TAZ_CFG.sbKey,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(toRow(o))});
+  return r.ok||r.status===400||r.status===403} // 400/403 = rejected row; drop it rather than retry forever
+ const r=await fetch(TR_RELAY+TR_TOPIC,{method:'POST',body:JSON.stringify(o)});return r.ok}catch(e){return false}}
+function trSub(fn){if(SB_ON||!('EventSource' in window))return null;let es;const go=()=>{try{es=new EventSource(TR_RELAY+TR_TOPIC+'/sse?since=12h');es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event&&m.event!=='message')return;fn(JSON.parse(m.message||'{}'))}catch(x){}};es.onerror=()=>{if(es.readyState===2)setTimeout(go,5000)}}catch(e){}};go();return()=>es&&es.close()}
+// staff sign-in (Supabase Auth, email + password) and reads
+const SBA={k:'taz_sb_sess'};
+function sbSess(){try{return JSON.parse(localStorage.getItem(SBA.k))}catch(e){return null}}
+async function sbAuth(body,grant){const r=await fetch(TAZ_CFG.sbUrl+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:TAZ_CFG.sbKey,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.msg||'Sign-in failed');const s={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-60000,email:(j.user||{}).email};localStorage.setItem(SBA.k,JSON.stringify(s));return s}
+const sbLogin=(email,password)=>sbAuth({email,password},'password');
+function sbLogout(){localStorage.removeItem(SBA.k)}
+async function sbToken(){let s=sbSess();if(!s)return null;if(Date.now()>s.exp){try{s=await sbAuth({refresh_token:s.rt},'refresh_token')}catch(e){sbLogout();return null}}return s.at}
+async function sbPings(sinceISO,untilISO){const at=await sbToken();if(!at)throw new Error('signin');let out=[],from=0;
+ for(;;){const q=`${TAZ_CFG.sbUrl}/rest/v1/pings?select=*&club=eq.tradition&t=gt.${encodeURIComponent(sinceISO)}${untilISO?'&t=lt.'+encodeURIComponent(untilISO):''}&order=t.asc`;
+  const r=await fetch(q,{headers:{apikey:TAZ_CFG.sbKey,Authorization:'Bearer '+at,Range:`${from}-${from+999}`}});if(r.status===401){sbLogout();throw new Error('signin')}if(!r.ok)throw new Error('read '+r.status);
+  const rows=await r.json();out=out.concat(rows.map(fromRow));if(rows.length<1000)break;from+=1000}return out}
 const PACE_MIN=[0,0,0,11,14,17];
 function roundStats(tr){const H={};tr.forEach(t=>{const o=H[t.h]=H[t.h]||{h:t.h,first:t.t,last:t.t,shots:0,pts:0,dist:0,prev:null};o.last=t.t;o.pts++;if(t.k!=='move')o.shots++;if(o.prev)o.dist+=ydsU([o.prev.x,o.prev.y],[t.x,t.y]);o.prev=t});
  return Object.values(H).sort((a,b)=>a.first-b.first).map(o=>({h:o.h,first:o.first,last:o.last,min:Math.round((o.last-o.first)/60000),shots:o.shots,pts:o.pts,dist:Math.round(o.dist),par:PAR[o.h],exp:PACE_MIN[PAR[o.h]]}))}
@@ -215,6 +235,7 @@ const QS=new URLSearchParams(location.search),DEMO=QS.has('demo'),CK='trad_cc_v1
 let C;try{C=JSON.parse(localStorage.getItem(CK))}catch(e){}
 if(!C)C={id:Math.random().toString(36).slice(2,8),name:'',cart:QS.get('cart')||'',tee:1,started:false,hole:0,trail:[],q:[],keep:false,sent:0,tab:'yd'};
 if(QS.get('cart')&&!C.started)C.cart=QS.get('cart');
+if(QS.has('check'))C.check=true;
 const ME={pos:null,acc:null,t:0,err:'',open:true,watch:null,lock:null,simT:null};
 const $=s=>document.querySelector(s);
 function save(){try{localStorage.setItem(CK,JSON.stringify(C))}catch(e){}}
@@ -223,8 +244,8 @@ const clk=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}
 const nowT=()=>DEMO?(ME.simT||Date.now()):Date.now();
 
 // ---------- logging a dot ----------
-function logDot(k){if(!ME.pos)return false;const p=ME.pos;if(!onCourse(p))return false;
- const h=C.hole,d={x:Math.round(p[0]),y:Math.round(p[1]),h,k,t:nowT(),a:ME.acc==null?null:Math.round(ME.acc)};C.trail.push(d);
+function logDot(k,rf){if(!ME.pos)return false;const p=ME.pos;if(!onCourse(p))return false;
+ const h=C.hole,d={x:Math.round(p[0]),y:Math.round(p[1]),h,k,t:nowT(),a:ME.acc==null?null:Math.round(ME.acc)};if(rf!=null)d.rf=rf;C.trail.push(d);
  const msg={v:1,id:C.id,n:C.name,c:C.cart,...d};C.q.push(msg);save();mirror(msg);flush();return true}
 function mirror(m){try{const s=liveGet();s.pings=s.pings||[];s.pings.push(m);if(s.pings.length>1500)s.pings.splice(0,s.pings.length-1500);liveSet(s)}catch(e){}}
 let FL=false;async function flush(){if(DEMO){C.q=[];save();return}if(FL||!C.q.length||!navigator.onLine)return;FL=true;
@@ -279,6 +300,10 @@ function csv(){const rows=[['time','hole','par','type','x','y','accuracy_yd','ya
 let confirmEnd=false;
 function endAsk(){if(!confirmEnd){confirmEnd=true;toast('Tap End round again to finish');setTimeout(()=>confirmEnd=false,4000);return}
  sendRound();C.started=false;C.last=C.trail;C.trail=[];C.tab='yd';save();gpsStop();confirmEnd=false;paint()}
+function rfSave(){const v=parseInt(($('#rf')||{}).value,10);if(!(v>0&&v<700)){toast('Type the rangefinder yards first');return}
+ if(DEMO&&!ME.pos){toast('Mark a shot first');return}if(!DEMO&&(!ME.pos||Date.now()-ME.t>30000)){toast('Waiting for a GPS fix');return}
+ if(logDot('chk',v)){const g=toGreen(C.hole,ME.pos);toast(`Saved: app ${g.m} · rangefinder ${v} · off by ${Math.abs(g.m-v)}`);paint()}}
+function checkMode(on){C.check=on;save();paint()}
 function tab(t){C.tab=t;save();paint()}
 
 // ---------- screens ----------
@@ -301,6 +326,7 @@ function yardage(){const h=C.hole,p=ME.pos,on=p&&onCourse(p);const T=TEES[C.tee]
  <div class="holebar"><button onclick="hole(-1)" aria-label="Previous hole">‹</button><div class="hn"><div class="n">Hole ${h+1}</div><div class="p">Par ${PAR[h]} · ${T.y[h]} yds ${T.n} · HCP ${SI[h]}</div></div><button onclick="hole(1)" aria-label="Next hole">›</button></div>
  <div class="yd"><div><div class="v">${g?g.f:'–'}</div><div class="l">Front</div></div><div class="c"><div class="v">${g?g.m:'–'}</div><div class="l">Middle</div></div><div><div class="v">${g?g.b:'–'}</div><div class="l">Back</div></div></div>
  <div class="map" id="map">${courseSVG({box:holeBox(h),hole:h,trail:trH,me:on?p:null,labels:true})}</div>
+${C.check?`<div class="card" style="margin-top:12px;border-color:#3fae5c"><h2>Field test · rangefinder check</h2><div style="font-size:15px;color:var(--mut);margin-bottom:8px">Shoot the flag or green center with a rangefinder from where you stand, type it here. We compare it to the app's middle number.</div><div class="row"><input class="f" id="rf" inputmode="numeric" placeholder="Rangefinder yds"><button class="big" style="padding:12px" onclick="rfSave()">Save</button></div></div>`:''}
  <div style="height:12px"></div><button class="big" onclick="mark()">${DEMO?'Mark my shot (simulate)':'Mark my shot'}</button>
  <div class="tog ${C.keep?'on':''}" onclick="keep()"><div class="sw"></div><div class="tx">Keep screen on<small>For a phone mounted in the cart: traces the whole path, not just your shots.</small></div></div>
  <div class="stat" id="stat"></div></div>`}
@@ -320,6 +346,7 @@ function help(){return `<div class="pad"><div class="card"><h2>How the tracer wo
  <li>Want the full cart path? Put the phone in a cart holder and turn on <b>Keep screen on</b>.</li>
  <li>No signal on a hole? Dots are saved on your phone and sent when you're back in range.</li></ol></div>
  <div class="card"><h2>Put it on your home screen</h2><b>iPhone (Safari):</b> tap Share <span style="font-size:20px">⎙</span> › Add to Home Screen.<br><br><b>Android (Chrome):</b> tap ⋮ › Add to Home screen (or Install app).<br><br>Then it opens like an app, one tap from your pocket.</div>
+ <div class="card"><h2>Field test</h2><div class="tog ${C.check?'on':''}" onclick="checkMode(${!C.check})"><div class="sw"></div><div class="tx">Rangefinder check<small>Adds a box on the yardage screen to log a rangefinder reading next to the app's number.</small></div></div></div>
  <div class="card"><h2>Privacy</h2><div style="font-size:15px;color:var(--mut)">Location is only read while this page is open on your screen, only on the course, and only for your round. The pro shop sees your cart's last spot to help with pace of play and to send food or help. Your phone keeps your own copy; download or clear it any time.</div>
  <div style="height:12px"></div><button class="big ghost" onclick="if(confirm('Clear everything saved on this phone?')){localStorage.removeItem(CK);location.reload()}">Clear my data</button></div></div>`}
 function paint(){$('#chip').textContent=C.started?(C.cart?'Cart '+C.cart:C.name):(DEMO?'Demo':'GPS');

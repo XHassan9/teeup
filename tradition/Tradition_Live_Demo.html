@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A Day at The Tradition · Live Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--m:#841617;--m2:#5e0f10;--g:#1f4d2b;--gold:#c9a14a;--bg:#14110f;--card:#1f1b18;--line:#2f2925;--ink:#f6f2ea;--mut:#b9b0a4}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:500 16px/1.4 Inter,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-rows:auto 1fr auto;height:100vh}
+.top{display:flex;align-items:center;gap:14px;background:linear-gradient(90deg,var(--m),var(--m2));padding:10px 18px}
+.top .t{font:700 22px "Libre Caslon Text",Georgia,serif}.top .s{font-size:11px;letter-spacing:.16em;text-transform:uppercase;opacity:.8}
+.sp{flex:1}
+.clk{font:800 34px Inter;font-variant-numeric:tabular-nums;min-width:150px;text-align:right}
+.btn{border:0;border-radius:10px;padding:9px 14px;font-weight:800;background:#fff;color:var(--m)}
+.btn.ghost{background:rgba(0,0,0,.25);color:#fff}
+.speed{display:flex;background:rgba(0,0,0,.25);border-radius:10px;padding:3px}
+.speed button{border:0;background:none;color:#fff;font-weight:800;border-radius:8px;padding:6px 10px}
+.speed button.on{background:#fff;color:var(--m)}
+.body{display:grid;grid-template-columns:380px 1fr;min-height:0}
+.side{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.now{padding:16px 18px;border-bottom:1px solid var(--line);background:#1a1614}
+.now .tm{color:var(--gold);font-weight:800;font-size:14px;letter-spacing:.06em}
+.now h2{font:700 24px/1.2 "Libre Caslon Text",Georgia,serif;margin:6px 0 8px}
+.now p{margin:0;color:#e3dbcf;font-size:16px}
+.now .watch{margin-top:10px;font-size:13px;color:var(--mut)}.now .watch b{color:var(--ink)}
+.tl{flex:1;overflow:auto;padding:8px 10px 20px}
+.ev{display:flex;gap:10px;padding:8px;border-radius:10px;font-size:14px;color:var(--mut)}
+.ev .h{width:62px;flex:none;font-variant-numeric:tabular-nums;font-weight:700}
+.ev.done{color:var(--ink)}.ev.done .h{color:var(--gold)}
+.ev.cur{background:#2a2420;color:#fff}
+.ev .ic{width:22px;flex:none;text-align:center}
+.main{display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:center}
+.tab{border:1px solid var(--line);background:#2a2420;color:var(--ink);border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px;position:relative}
+.tab.on{background:var(--ink);color:#1b1408}
+.tab .pz{position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:var(--gold);display:none;box-shadow:0 0 0 3px rgba(201,161,74,.3)}
+.tab.ping .pz{display:block}
+.follow{margin-left:auto;font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center}
+.stage{flex:1;position:relative;overflow:hidden;background:#0d0b0a}
+.fr{position:absolute;top:0;left:0;transform-origin:0 0;border:0;background:#fff;visibility:hidden;box-shadow:0 10px 40px rgba(0,0,0,.5);border-radius:6px}
+.fr.on{visibility:visible}
+.bar{height:56px;border-top:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 18px;font-size:13px;color:var(--mut)}
+.prog{flex:1;height:8px;background:#2a2420;border-radius:99px;position:relative}
+.prog i{position:absolute;left:0;top:0;bottom:0;background:var(--gold);border-radius:99px}
+.prog .mk{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:#5a4f45}
+.prog .mk.done{background:var(--gold)}
+.intro,.sum{position:absolute;inset:0;background:rgba(10,8,7,.92);display:flex;align-items:center;justify-content:center;z-index:5}
+.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:30px 34px;max-width:720px}
+.box h1{font:700 34px "Libre Caslon Text",Georgia,serif;margin:0 0 10px}
+.box p{color:#e3dbcf;font-size:17px}
+.box ul{color:#e3dbcf;margin:0 0 18px 20px;padding:0}.box li{margin:6px 0}
+.big{font-size:18px;padding:14px 22px;background:var(--gold);color:#1b1408}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 18px}
+.st{background:#2a2420;border-radius:14px;padding:12px 14px}.st b{display:block;font:800 28px Inter}.st span{font-size:13px;color:var(--mut)}
+.hide{display:none!important}
+</style></head><body>
+<div class="app">
+ <div class="top">
+  <div><div class="t">A Day at The Tradition</div><div class="s">Live simulation · Tradition by TAZ</div></div>
+  <div class="sp"></div>
+  <button class="btn" id="play" onclick="toggle()">▶ Play</button>
+  <div class="speed" id="speed"></div>
+  <button class="btn ghost" onclick="restart()">↺ Restart</button>
+  <button class="btn ghost" onclick="exitSim()" title="Leave the simulation and return the screens to normal">Exit</button>
+  <div class="clk" id="clk">6:30 AM</div>
+ </div>
+ <div class="body">
+  <div class="side"><div class="now" id="now"></div><div class="tl" id="tl"></div></div>
+  <div class="main">
+   <div class="tabs" id="tabs"></div>
+   <div class="stage" id="stage">
+    <div class="intro" id="intro"><div class="box">
+     <h1>A day at The Tradition, start to finish</h1>
+     <p>Watch a full Monday run on Tradition by TAZ, from a frost delay at 6:30 AM to closing the drawer at 6:30 PM. Every screen is the real system, working from the same live data:</p>
+     <ul><li><b>Admin Board</b> for the head pro and managers</li><li><b>Snack Bar POS</b> and the pickup board</li><li><b>Tradition Rewards app</b> on a golfer's phone</li><li><b>Ranger &amp; Starter app</b> out on the course</li><li><b>Clubhouse TV</b> in the pro shop</li></ul>
+     <p style="font-size:15px;color:var(--mut)">The whole day takes about 5 minutes. Pause anytime, or click a screen tab to look closer. Sample golfers and sales; live weather.</p>
+     <button class="btn big" onclick="start()">▶ Start the day</button></div></div>
+    <div class="sum hide" id="sum"></div>
+   </div>
+  </div>
+ </div>
+ <div class="bar"><span>6:30 AM</span><div class="prog" id="prog"><i id="pbar"></i></div><span>6:30 PM</span></div>
+</div>
+<script>
+/* ===== Shared live data: Rewards app <-> Snack Bar portal <-> Admin Board <-> Clubhouse screen =====
+   Demo: all four files share one browser storage, so open them in the same browser and they update each other.
+   In production this is the Tradition by TAZ server; the screens subscribe to it the same way. */
+const LIVE_KEY='trad_live_v1';
+const MENU=[
+ ['Specials','turn','⛳','Turn special',7.5,'Hot dog, chips & a fountain drink',['Ketchup','Mustard','Onions','Slaw']],
+ ['Specials','bkc','☕','Breakfast combo',7,'Bacon or sausage egg & cheese with coffee',['Bacon','Sausage','Biscuit','Bagel']],
+ ['Specials','bb','🍔','Burger basket',11,'Cheeseburger, fries & a fountain drink',['Medium','Well done','No cheese','Lettuce/tomato','Onions','Pickles']],
+ ['Breakfast','egg','🍳','Egg & cheese sandwich',3.25,'',['Bacon +$1','Sausage +$1','On a bagel','No cheese']],
+ ['Breakfast','bec','🥓','Bacon/sausage egg & cheese',5.5,'',['Bacon','Sausage','Biscuit','Bagel']],
+ ['Breakfast','plat','🍽️','Breakfast platter',7,'Two eggs, bacon or sausage, toast',['Scrambled','Fried','Bacon','Sausage']],
+ ['Grill','dog','🌭','Hot dog',4.5,'',['Ketchup','Mustard','Relish','Onions','Slaw','Chili +$0.50']],
+ ['Grill','chili','🌶️','Chili dog',5,'',['Cheese','Onions','Slaw']],
+ ['Grill','burger','🍔','Cheeseburger & fries',9,'',['Medium','Well done','No cheese','Lettuce/tomato','Onions','Pickles','Sub chips']],
+ ['Grill','tend','🍗','Chicken tenders & fries',9,'',['Honey mustard','BBQ','Ranch','Sub chips']],
+ ['Grill','blt','🥪','Bacon lovers BLT',7.5,'Served with chips',['White','Wheat','Toasted','No mayo']],
+ ['Grill','deli','🥪','Deli sandwich',7.5,'Ham or turkey · served with chips',['Ham','Turkey','White','Wheat','Cheese']],
+ ['Grill','gc','🧀','Grilled cheese',4,'Served with chips',['Add ham +$2.50','Add bacon +$2.50']],
+ ['Salad sandwiches','eggs','🥚','Egg salad sandwich',5,'House made · served with chips',['White','Wheat','Toasted']],
+ ['Salad sandwiches','chks','🐔','Chicken salad sandwich',7.5,'House made · served with chips',['White','Wheat','Toasted']],
+ ['Salad sandwiches','tuna','🐟','Tuna salad sandwich',6.5,'House made · served with chips',['White','Wheat','Toasted']],
+ ['Sides & snacks','sfries','🍟','Side of fries',2,'',['Extra crispy']],
+ ['Sides & snacks','fries','🍟','Fries basket',4,'',['Extra crispy']],
+ ['Sides & snacks','ccf','🧀','Chili cheese fries',6,'',[]],
+ ['Sides & snacks','slaw','🥗','Cole slaw',1.25,'',[]],
+ ['Sides & snacks','chips','🥨','Chips or crackers',1,'',[]],
+ ['Sides & snacks','candy','🍫','Candy',2,'',[]],
+ ['Sides & snacks','gran','🥣','Granola bar',1,'',[]],
+ ['Sides & snacks','muf','🧁','Cakes & muffins',3,'',[]],
+ ['Sides & snacks','cookie','🍪',"Grandma's cookies",2,'',[]],
+ ['Drinks','water','💧','Bottled water',2,'',[]],
+ ['Drinks','gator','🥤','Sports drink',3,'',[]],
+ ['Drinks','soda','🥤','Fountain drink',2.5,'',['Coke','Diet Coke','Sprite','Sweet tea','Unsweet tea']],
+ ['Drinks','coffee','☕','Coffee',2,'',['Cream','Sugar','Black']],
+ ['Drinks','beer','🍺','Domestic beer',4.5,'21+ · ID checked at pickup',['Can','Draft'],1],
+ ['Drinks','beer2','🍺','Craft beer',6.5,'21+ · ID checked at pickup',['Can','Draft'],1]
+].map(([cat,k,e,n,p,d,mods,alc])=>({cat,k,e,n,p,d,mods,alc:!!alc}));
+const MI=k=>MENU.find(m=>m.k===k);
+const TAX=.0725;
+const money=n=>'$'+(Math.round(n*100)/100).toFixed(2);
+const pad2=n=>String(n).padStart(2,'0');
+function hm(d){d=new Date(d);let h=d.getHours(),m=d.getMinutes();const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+pad2(m)+' '+ap}
+const agoMin=t=>Math.max(0,Math.round((NOW()-t)/60000));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let LIVE_MEM=null,LIVE_BC=null;
+/* Simulation clock: when the Live Demo runs a day, every screen reads the same virtual time */
+function NOW(){try{const s=LIVE_MEM;if(s&&s.sim&&s.sim.on)return s.sim.t}catch(e){}return Date.now()}
+function seedLive(){
+ const n=NOW(),m=60000;
+ const O=(no,src,name,items,paid,status,mins,pickup)=>({no,src,name,items:items.map(([k,q,mods])=>({k,n:MI(k).n,p:MI(k).p,q,mods:mods||[]})),paid,status,t:n-mins*m,pickup:pickup||'Bar',mem:src==='app'});
+ const o=[O(104,'counter','Cart 14',[['dog',2,['Mustard','Onions']],['soda',2,['Sweet tea']]],'Card','done',38),
+  O(105,'app','Linda M.',[['bkc',1,['Bacon']]],'App · card','done',31),
+  O(106,'counter','Walk-up',[['burger',1,['Medium']],['fries',1,[]]],'Cash','done',22),
+  O(107,'app','Ray T.',[['turn',2,['Mustard']],['beer',2,['Can']]],'App · card','ready',9,'At the turn'),
+  O(108,'counter','Cart 22',[['tend',1,['Ranch']],['water',2]],'House account','cooking',6),
+  O(109,'app','Carol S.',[['blt',1,['Wheat','Toasted']],['coffee',1,['Cream']]],'App · points + card','cooking',3),
+  O(110,'counter','9:40 group',[['bb',2,['Well done']]],'Pay at pickup','new',1,'At the turn')];
+ const tips={104:2,105:1.5,107:4,109:2};o.forEach(x=>{x.tip=tips[x.no]||0;x.total=Math.round((x.items.reduce((a,i)=>a+i.p*i.q,0)*(1+TAX)+x.tip)*100)/100});
+ return {v:1,nextNo:111,orders:o,out:[],status:{course:'open',cart:'fairways',range:'open',bays:6,lightning:false,ltAt:0},log:[{t:n-12*m,x:'Marshal sent to hole 5 (7:32 group, +20 min)'},{t:n-25*m,x:'Frost delay lifted · first tee 8:00'}],
+  me:{name:'Xander H.',phone:'(704) 555-0142',pts:2140,tier:'Green',card:'Visa ••4242'}};
+}
+function liveGet(){try{const s=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');if(s&&s.orders){LIVE_MEM=s;return s}}catch(e){}
+ if(!LIVE_MEM){LIVE_MEM=seedLive();try{localStorage.setItem(LIVE_KEY,JSON.stringify(LIVE_MEM))}catch(e){}}return LIVE_MEM}
+function liveSet(s){s.v=(s.v||0)+1;LIVE_MEM=s;try{localStorage.setItem(LIVE_KEY,JSON.stringify(s))}catch(e){}try{LIVE_BC&&LIVE_BC.postMessage(s.v)}catch(e){}}
+function onLive(fn){let last=liveGet().v;const chk=()=>{const s=liveGet();if(s.v!==last){last=s.v;const c=document.getElementById('clock');if(c)c.textContent=hm(NOW());fn(s)}};
+ window.addEventListener('storage',e=>{if(e.key===LIVE_KEY)chk()});try{LIVE_BC=new BroadcastChannel('trad_live');LIVE_BC.onmessage=chk}catch(e){}setInterval(chk,2000)}
+function liveReset(){try{localStorage.removeItem(LIVE_KEY)}catch(e){}LIVE_MEM=null;const s=liveGet();liveSet(s);return s}
+function addOrder(o){const s=liveGet();o.no=s.nextNo++;o.t=NOW();o.status='new';o.tip=o.tip||0;o.total=Math.round((o.items.reduce((a,i)=>a+i.p*i.q,0)*(1+TAX)+o.tip)*100)/100;s.orders.push(o);
+ if(o.src==='app'&&o.mem){s.me.pts+=Math.round(o.items.filter(i=>!MI(i.k).alc).reduce((a,i)=>a+i.p*i.q,0))}
+ s.log.unshift({t:NOW(),x:`Order #${o.no} placed${o.src==='app'?' in the app':''} · ${o.name} · ${money(o.total)}`});s.log=s.log.slice(0,40);liveSet(s);return o}
+function setOrder(no,st){const s=liveGet();const o=s.orders.find(x=>x.no===no);if(!o)return;o.status=st;if(st==='ready')o.readyAt=NOW();liveSet(s)}
+function setStatus(patch,logx){const s=liveGet();Object.assign(s.status,patch);if(logx)s.log.unshift({t:NOW(),x:logx});liveSet(s)}
+const isOut=(s,k)=>(s.out||[]).includes(k);
+function payOrder(no,paid,tip){const s=liveGet();const o=s.orders.find(x=>x.no===no);if(!o)return;o.tip=tip||0;o.paid=paid;o.total=Math.round((o.items.reduce((a,i)=>a+i.p*i.q,0)*(1+TAX)+o.tip)*100)/100;s.log.unshift({t:NOW(),x:`Order #${no} paid · ${paid} · ${money(o.total)}`});liveSet(s)}
+const subOf=o=>o.items.reduce((a,i)=>a+i.p*i.q,0);
+/* ===== Course groups (same model on Admin Board, Clubhouse TV and Ranger app) ===== */
+const PAR18=[4,4,3,5,4,4,3,4,5,4,4,3,5,4,4,3,4,5];
+const NAMES=['Whitley','Marsh','Thompson','Simmons','Lyons','Carter','Nguyen','Patel','Brooks','Reed','Foster','Hayes','Coleman','Price','Barnes','Ward','Gray','James','Bennett','Ross','Kelly','Long','Myers','Ford'];
+function rndS(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function teeLabel(t){const d=new Date(NOW());d.setHours(Math.floor(t/60),t%60,0,0);return hm(d)}
+function groupsNow(){const now=new Date(NOW()),mins=now.getHours()*60+now.getMinutes();const r=rndS(42);const G=[];
+ for(let t=420;t<=mins&&t<=1012;t+=8){if(r()<.25)continue;const el=mins-t;if(el<0||el>270)continue;const sl=r();const ph=14.2+(sl>.86?2.4:sl>.7?1.1:0);const hole=Math.min(18,Math.floor(el/ph)+1);const exp=Math.min(18,Math.floor(el/14.5)+1);
+  G.push({t,hole,behind:Math.max(0,Math.round((hole<exp?(exp-hole)*14.5:0)+(ph-14.5)*hole*.5)),cart:10+(t*7)%40,name:NAMES[(t/8)%NAMES.length|0]})}
+ if(!G.length)[[1,0],[3,0],[4,6],[5,16],[7,0],[9,0],[11,14],[12,0],[14,0],[16,3],[17,0]].forEach(([h,b],i)=>G.push({t:420+i*16,hole:h,behind:b,cart:12+i*3,name:NAMES[i]}));
+ return G}
+function addTask(task){const s=liveGet();s.tasks=s.tasks||[];task.id=NOW()+Math.random();task.at=NOW();task.st='open';s.tasks.unshift(task);s.log.unshift({t:NOW(),x:task.log||task.title});liveSet(s);return task}
+function doneTask(id,note){const s=liveGet();const k=(s.tasks||[]).find(x=>x.id===id);if(!k)return;k.st='done';k.doneAt=NOW();k.note=note;s.log.unshift({t:NOW(),x:`Ranger: ${k.title} · ${note||'done'}`});liveSet(s)}
+function logIt(x){const s=liveGet();s.log.unshift({t:NOW(),x});s.log=s.log.slice(0,60);liveSet(s)}
+
+const $=s=>document.querySelector(s);
+const SCREENS=[
+ {k:'admin',n:'Admin Board',url:'Tradition_Admin_Board.html',w:1600,h:1000},
+ {k:'snack',n:'Snack Bar POS',url:'Tradition_Snack_Bar_Portal.html',w:1280,h:800},
+ {k:'app',n:'Rewards app',url:'Tradition_Rewards_App.html',w:420,h:860,phone:1},
+ {k:'ranger',n:'Ranger & Starter',url:'Tradition_Ranger_Starter.html',w:420,h:860,phone:1},
+ {k:'tv',n:'Clubhouse TV',url:'Tradition_Clubhouse_Screen.html',w:1920,h:1080},
+ {k:'board',n:'Pickup board',url:'Tradition_Snack_Bar_Portal.html?view=board',w:1920,h:1080}];
+const D={on:false,speed:1,cur:'admin',follow:true,idx:0,timer:null,ended:false};
+const START=390,END=1110;
+function today(min){const d=new Date();d.setHours(Math.floor(min/60),min%60,0,0);return d.getTime()}
+function simMin(){const d=new Date(NOW());return d.getHours()*60+d.getMinutes()}
+function fr(k){return document.getElementById('f_'+k)}
+function inFrame(k,code){try{return fr(k).contentWindow.eval(code)}catch(e){console.log('frame',k,e)}}
+const item=(k,q,mods)=>({k,n:MI(k).n,p:MI(k).p,q:q||1,mods:mods||[]});
+/* ---------- The day ---------- */
+const EV=[
+ {m:390,ic:'❄️',t:'Frost on the greens',b:'The superintendent calls a frost delay. One tap on the Admin Board updates every screen, the website and the Rewards app, so golfers know before they drive over.',f:'admin',
+  go(){setStatus({course:'frost',cart:'cpo',range:'closed'},'Frost delay · first tee pushed to 7:00')}},
+ {m:405,ic:'☕',t:'First app order of the day',b:'Linda orders a breakfast combo in the Rewards app and pays with her card on file plus a tip. It chimes in on the snack bar screen already paid.',f:'snack',
+  go(){addOrder({src:'app',mem:true,name:'Linda M.',items:[item('bkc',1,['Bacon'])],tip:1.5,paid:'App · card',pickup:'Bar'})}},
+ {m:415,ic:'⛳',t:'Frost lifted, first tee open',b:'The pro shop clears the frost delay. The clubhouse TV, the starter and the app all switch to "Course open" at the same moment.',f:'tv',
+  go(){setStatus({course:'open',cart:'fairways'},'Frost delay lifted · first tee 7:00')}},
+ {m:425,ic:'📋',t:'The starter checks groups in',b:'The starter works from a phone at the first tee: who is paid, who is a Rewards member, which cart they get. "Send off" starts each group\'s pace clock.',f:'ranger',
+  go(){inFrame('ranger',"R.role='starter';R.tab='tee';render()")}},
+ {m:480,ic:'🎯',t:'Toptracer Range opens',b:'Range status flips to open, and the bay count shows on the clubhouse TV and in the app.',f:'tv',
+  go(){setStatus({range:'open',bays:12},'Toptracer Range open · 12 bays')}},
+ {m:540,ic:'💳',t:'A counter order with a tip',b:'A walk-up orders at the grill. The golfer picks a tip on the screen and pays by card. The order number goes straight to the kitchen queue.',f:'snack',
+  go(){addOrder({src:'counter',name:'Cart 21',items:[item('burger',1,['Medium']),item('soda',1,['Sweet tea'])],tip:2,paid:'Card · Visa ••4821',pickup:'Bar'});inFrame('snack',"go('orders')")}},
+ {m:585,ic:'🐢',t:'A group falls behind',b:'The Admin Board flags a group 10+ minutes behind pace and a gap opening behind them. The pro taps "Send ranger" and the job goes to the ranger\'s phone.',f:'admin',
+  go(){const g=groupsNow().sort((a,b)=>b.behind-a.behind)[0];if(g)addTask({kind:'pace',t:g.t,hole:g.hole,title:`Pace check · ${teeLabel(g.t)} group on hole ${g.hole}`,log:`Marshal sent to hole ${g.hole} (${teeLabel(g.t)} group)`})}},
+ {m:592,ic:'👋',t:'The ranger handles it',b:'The ranger sees the job, drives over, and logs a friendly pace reminder. The Admin Board updates to "Ranger visited".',f:'ranger',
+  go(){inFrame('ranger',"R.role='ranger';R.tab='course';render()");const k=(liveGet().tasks||[]).find(x=>x.kind==='pace'&&x.st==='open');if(k)setTimeout(()=>{doneTask(k.id,'pace reminder');},1200)}},
+ {m:620,ic:'💧',t:'Ranger reports standing water on 7',b:'Out on the course, the ranger reports a wet area on hole 7 in two taps. It lands on the Admin Board for the grounds crew.',f:'admin',
+  go(){addTask({kind:'issue',hole:7,title:'Hole 7: Standing water / wet area · left of the green',log:'Ranger reported hole 7: standing water'})}},
+ {m:650,ic:'📱',t:'Ordering lunch from the course',b:'On hole 7, a golfer orders two turn specials in the app, picks "At the turn", adds a tip and pays. No phone call to ext. 2.',f:'app',
+  go(){inFrame('app',"A.cart=[{k:'turn',n:'Turn special',p:7.5,q:2,mods:['Mustard']},{k:'soda',n:'Fountain drink',p:2.5,q:2,mods:['Sweet tea']}];A.pick='At the turn';A.tip=18;go('cart')");setTimeout(()=>inFrame('app',"paySh();doPay()"),1500)}},
+ {m:700,ic:'🍔',t:'Lunch rush at the grill',b:'Counter, app and turn orders all land in one queue. Staff tap Start cooking, then Ready, and the numbers move on the pickup board at the bar.',f:'board',
+  go(){addOrder({src:'counter',name:'Cart 33',items:[item('tend',1,['Ranch']),item('water',2)],paid:'Card · Visa ••1190',tip:1.75,pickup:'Bar'});addOrder({src:'app',mem:true,name:'Carol S.',items:[item('blt',1,['Wheat']),item('chips',1)],paid:'App · card',tip:1.6,pickup:'Bar'});addOrder({src:'counter',name:'9:40 group',items:[item('dog',3,['Mustard','Onions']),item('soda',3,['Coke'])],paid:'Pay at pickup',pickup:'At the turn'})}},
+ {m:722,ic:'🚫',t:'Burger baskets sold out',b:'The grill runs out of burger patties. One switch marks it sold out on the register, the app and the clubhouse TV menu.',f:'snack',
+  go(){const s=liveGet();s.out=[...(s.out||[]),'bb','burger'];s.log.unshift({t:NOW(),x:'Grill: burgers marked sold out'});liveSet(s);inFrame('snack',"go('menu')")}},
+ {m:750,ic:'🛠️',t:'Grounds fixes hole 7',b:'The crew marks the wet area fixed. The issue drops off the Admin Board\'s "Needs attention" list.',f:'admin',
+  go(){const k=(liveGet().tasks||[]).find(x=>x.kind==='issue'&&x.st==='open');if(k)doneTask(k.id,'fixed by grounds');inFrame('snack',"go('orders')")}},
+ {m:810,ic:'🌧️',t:'A shower passes through',b:'Live radar shows rain moving in. The pro switches carts to path only, and the starter\'s notes, the TV and the app all update.',f:'tv',
+  go(){setStatus({cart:'cpo'},'Carts set to path only after a passing shower')}},
+ {m:870,ic:'⚡',t:'Lightning in the area',b:'Lightning is detected nearby. One tap clears the course: the TVs go to a full-screen alert with a 30-minute countdown, rangers clear their holes, and golfers booked today get a text.',f:'tv',
+  go(){setStatus({lightning:true},'⚡ Lightning: course cleared, horn sounded, golfers texted')}},
+ {m:872,ic:'🚨',t:'Rangers clear the course',b:'Every ranger phone shows the lightning alert with instructions to bring groups in.',f:'ranger',go(){}},
+ {m:900,ic:'✅',t:'All clear, play resumes',b:'30 minutes after the last strike, the pro reopens the course. Every screen goes back to normal, and the activity log keeps a record of the delay.',f:'admin',
+  go(){setStatus({lightning:false,course:'open'},'All clear: course reopened after 30-minute lightning delay')}},
+ {m:960,ic:'🌅',t:'Twilight starts',b:'After 4 PM, twilight rates kick in automatically at the register, and the TV ticker shows open afternoon tee times.',f:'tv',
+  go(){setStatus({cart:'fairways'},'Carts back on fairways · twilight rates on');const s=liveGet();s.out=[];liveSet(s)}},
+ {m:1020,ic:'🧾',t:'Shift change at the grill',b:'The morning shift checks out: sales and tips by tender, ready to print and close the drawer.',f:'snack',
+  go(){inFrame('snack',"go('shift')")}},
+ {m:1080,ic:'📊',t:'End of day on the Admin Board',b:'Management sees the whole day in one place: rounds, revenue, grill wait times, tips, and every ranger job and course issue in the log.',f:'admin',go(){}},
+ {m:1110,ic:'🏁',t:'Day complete',b:'That is a full day on Tradition by TAZ.',f:'admin',go(){summary()}}
+];
+/* ---------- engine ---------- */
+function freshState(){const s=seedLive();s.orders=[];s.nextNo=101;s.log=[];s.tasks=[];s.starter={};s.out=[];s.status={course:'frost',cart:'cpo',range:'closed',bays:12,lightning:false};s.sim={on:true,t:today(START)};s.me.pts=1960;return s}
+function autoKitchen(s){const n=NOW();s.orders.forEach(o=>{const age=(n-o.t)/60000;
+ if(o.status==='new'&&age>=2)o.status='cooking';else if(o.status==='cooking'&&age>=7){o.status='ready';o.readyAt=Math.min(n,o.t+(7+o.no%4)*60000)}else if(o.status==='ready'&&(n-(o.readyAt||n))/60000>=7){o.status='done';if(/pickup/i.test(o.paid)){o.paid='Card · at pickup';o.tip=2;o.total=Math.round((subOf(o)*(1+TAX)+2)*100)/100}}});
+
+ /* steady background orders through the day: counter, app and turn */
+ const mm=simMin();if(mm>=420&&mm<=1050&&mm>=(s.nextGen||430)){const r=rndS(mm*7+3);const NM=['Cart 9','Cart 12','Cart 17','Cart 26','Cart 30','Cart 41','Walk-up','Range guest','Bob W.','Dave L.','Tony P.','Pat R.','Gary H.','Sue K.'];
+  const lunch=mm>=660&&mm<=800,bf=mm<600;const pool=bf?['bec','egg','plat','bkc','coffee','muffin']:['dog','chili','tend','blt','deli','gc','turn','chks','tuna','fries','ccf','soda','water','gator','beer','cookie','chips'];
+  const items=[];const n=1+Math.floor(r()*3);for(let i=0;i<n;i++){let k=pool[Math.floor(r()*pool.length)];if(k==='muffin')k='muf';if(!MI(k)||(s.out||[]).includes(k))continue;const ex=items.find(x=>x.k===k);if(ex)ex.q++;else items.push({k,n:MI(k).n,p:MI(k).p,q:1,mods:[]})}
+  if(items.length){const rv=r();const src=rv<.38?'app':'counter';const turn=!bf&&r()<.3;const tip=Math.round(subOf({items})*(r()<.7?.18:0)*100)/100;
+   const o={no:s.nextNo++,src,mem:src==='app'||r()<.4,name:src==='app'?NM[8+Math.floor(r()*6)]:NM[Math.floor(r()*8)],items,tip,paid:src==='app'?'App · card':['Card · Visa','Card · Mastercard','Cash','House account'][Math.floor(r()*4)],pickup:turn?'At the turn':'Bar',status:'new',t:NOW()};
+   o.total=Math.round((subOf(o)*(1+TAX)+tip)*100)/100;s.orders.push(o)}
+  s.nextGen=mm+(lunch?6:10)+Math.floor(r()*(lunch?6:14))}
+ /* starter sends off groups that have reached their time */
+ const m=simMin();s.starter=s.starter||{};for(let t=420;t<=m&&t<=1012;t+=8){if(!s.starter[t])s.starter[t]='sent'}}
+function tick(){if(!D.on)return;const s=liveGet();s.sim.t+=2*60000*D.speed;autoKitchen(s);liveSet(s);
+ const m=simMin();while(D.idx<EV.length&&EV[D.idx].m<=m){const e=EV[D.idx];D.idx++;try{e.go()}catch(err){console.log(err)}show(e)}
+ clock();if(m>=END&&!D.ended){D.ended=true;pause()}}
+function show(e){$('#now').innerHTML=`<div class="tm">${teeLabel(e.m)}</div><h2>${e.ic} ${e.t}</h2><p>${e.b}</p><div class="watch">Watch: <b>${SCREENS.find(x=>x.k===e.f).n}</b></div>`;
+ if(D.follow)focus(e.f);else ping(e.f);tl()}
+function tl(){const m=simMin();$('#tl').innerHTML=EV.map((e,i)=>`<div class="ev ${i<D.idx?'done':''} ${i===D.idx-1?'cur':''}"><span class="h">${teeLabel(e.m).replace(':00 ',' ')}</span><span class="ic">${e.ic}</span><span>${e.t}</span></div>`).join('');
+ const c=$('#tl .cur');if(c)c.scrollIntoView({block:'nearest'});
+ $('#prog').querySelectorAll('.mk').forEach((x,i)=>x.classList.toggle('done',i<D.idx))}
+function clock(){const m=simMin();$('#clk').textContent=teeLabel(m);$('#pbar').style.width=Math.min(100,(m-START)/(END-START)*100)+'%'}
+function ping(k){const t=document.querySelector(`.tab[data-k="${k}"]`);if(t&&k!==D.cur){t.classList.add('ping')}}
+function focus(k){D.cur=k;document.querySelectorAll('.fr').forEach(f=>f.classList.toggle('on',f.id==='f_'+k));document.querySelectorAll('.tab').forEach(t=>{t.classList.toggle('on',t.dataset.k===k);if(t.dataset.k===k)t.classList.remove('ping')});fit()}
+function fit(){const st=$('#stage'),W=st.clientWidth,H=st.clientHeight;SCREENS.forEach(x=>{const f=fr(x.k);const pad=x.phone?24:16;const sc=Math.min((W-pad*2)/x.w,(H-pad*2)/x.h);f.style.width=x.w+'px';f.style.height=x.h+'px';f.style.transform=`translate(${(W-x.w*sc)/2}px,${(H-x.h*sc)/2}px) scale(${sc})`;f.style.borderRadius=x.phone?'34px':'6px'})}
+function play(){if(D.ended)return;D.on=true;$('#play').textContent='❚❚ Pause';clearInterval(D.timer);D.timer=setInterval(tick,700)}
+function pause(){D.on=false;$('#play').textContent=D.ended?'Done':'▶ Play';clearInterval(D.timer)}
+function toggle(){if($('#intro').classList.contains('hide')===false){start();return}D.on?pause():play()}
+function loadFrames(){SCREENS.forEach(x=>{fr(x.k).src=x.url+(x.url.includes('?')?'&':'?')+'sim='+Date.now()})}
+function start(){try{localStorage.setItem('trad_app_mine','[]')}catch(e){}const s=freshState();liveSet(s);D.idx=0;D.ended=false;$('#sum').classList.add('hide');$('#intro').classList.add('hide');loadFrames();show({m:START,ic:'🌄',t:'6:30 AM · The day begins',b:'Staff arrive and open up. Press pause anytime to look closer at a screen.',f:'admin'});clock();setTimeout(play,2200)}
+function restart(){pause();start()}
+function exitSim(){pause();const s=liveGet();s.sim={on:false};liveSet(s);liveReset();loadFrames();$('#intro').classList.remove('hide')}
+function summary(){const s=liveGet();const O=s.orders,paid=O.filter(o=>!/pickup/i.test(o.paid));const tot=paid.reduce((a,o)=>a+o.total,0),tips=paid.reduce((a,o)=>a+(o.tip||0),0);const app=O.filter(o=>o.src==='app').length;
+ const r=O.filter(o=>o.readyAt);const wait=r.length?Math.round(r.reduce((a,o)=>a+(o.readyAt-o.t),0)/r.length/60000):0;const T=s.tasks||[];
+ const rr=rndS(42);let slots=0;for(let t=420;t<=1012;t+=8){if(rr()<.25)continue;rr();slots++}
+ $('#sum').innerHTML=`<div class="box"><h1>🏁 That's a full day</h1><p>Everything below happened in one system, with no phone calls to the grill, no paper tee sheet and no double entry at close.</p>
+ <div class="stats"><div class="st"><b>${Math.round(slots*3.4)}</b><span>rounds on the tee sheet</span></div><div class="st"><b>${O.length}</b><span>grill orders · ${app} in the app</span></div><div class="st"><b>${wait} min</b><span>average order to ready</span></div>
+ <div class="st"><b>${money(tips)}</b><span>tips for the grill staff</span></div><div class="st"><b>${T.filter(k=>k.kind==='pace').length} · ${T.filter(k=>k.kind==='issue').length}</b><span>ranger jobs · course issues logged</span></div><div class="st"><b>30 min</b><span>lightning delay, every screen alerted</span></div></div>
+ <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn big" onclick="$('#sum').classList.add('hide');focus('admin')">Explore the screens</button><button class="btn ghost" onclick="restart()">↺ Run the day again</button><a class="btn ghost" style="text-decoration:none" href="index.html">Back to Start Here</a></div></div>`;
+ $('#sum').classList.remove('hide')}
+/* ---------- build UI ---------- */
+$('#speed').innerHTML=[1,2,4].map(v=>`<button class="${v===1?'on':''}" onclick="D.speed=${v};document.querySelectorAll('#speed button').forEach(b=>b.classList.toggle('on',b.textContent==='${v}×'))">${v}×</button>`).join('');
+$('#tabs').innerHTML=SCREENS.map(x=>`<button class="tab ${x.k==='admin'?'on':''}" data-k="${x.k}" onclick="D.follow=false;$('#fol').checked=false;focus('${x.k}')"><span class="pz"></span>${x.n}</button>`).join('')+`<label class="follow"><input type="checkbox" id="fol" checked onchange="D.follow=this.checked">Follow the action</label>`;
+$('#stage').insertAdjacentHTML('beforeend',SCREENS.map(x=>`<iframe class="fr ${x.k==='admin'?'on':''}" id="f_${x.k}" title="${x.n}"></iframe>`).join(''));
+$('#prog').insertAdjacentHTML('beforeend',EV.map(e=>`<span class="mk" style="left:${(e.m-START)/(END-START)*100}%"></span>`).join(''));
+window.addEventListener('resize',fit);fit();tl();
+$('#now').innerHTML='<div class="tm">READY</div><h2>Press "Start the day"</h2><p>The narration follows along here as the day plays out.</p>';
+</script>
+</body></html>

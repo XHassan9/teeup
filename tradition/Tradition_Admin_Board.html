@@ -58,6 +58,24 @@ main{display:grid;grid-template-columns:330px 1fr 380px;gap:12px;min-height:0}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#1b1408;border-radius:14px;padding:12px 18px;font-weight:800;z-index:40;display:none}
 .links{display:flex;gap:8px;flex-wrap:wrap}.links a{color:var(--gold);font-size:13px;font-weight:700;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:5px 9px}
 @media(max-width:1300px){main{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,1fr)}}
+
+.app{display:flex!important;flex-direction:column}
+.atabs{display:flex;gap:6px;flex-wrap:wrap}
+.atabs button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 14px;font-weight:700;font-size:14px}
+.atabs button.on{background:var(--ink);color:#1b1408}
+.hide{display:none!important}
+.x2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.x3{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.tb{width:100%;border-collapse:collapse;font-size:15px}.tb th{font-size:12px;color:var(--mut);text-align:left;letter-spacing:.08em;text-transform:uppercase;padding:6px;border-bottom:1px solid var(--line)}.tb td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}.tb .n{text-align:right;font-variant-numeric:tabular-nums}
+.fl{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+.ct{border-radius:10px;padding:7px 4px;text-align:center;font-weight:800;background:#2a2420;border:0;color:var(--ink);font-size:15px}
+.ct small{display:block;font-size:10.5px;font-weight:600;color:var(--mut)}
+.ct.out{background:#1f4d2b}.ct.out small{color:#b9e0c3}.ct.charging{background:#3a2d10}.ct.service{background:#4a1416}.ct.low{outline:2px solid var(--bad)}
+.sm{border:0;border-radius:8px;padding:6px 10px;font-weight:800;font-size:13px;background:var(--gold);color:#1b1408}.sm.g{background:#2a2420;color:var(--ink);border:1px solid var(--line)}
+.tg{width:48px;height:28px;border-radius:99px;border:0;background:var(--ok);position:relative}.tg:after{content:"";position:absolute;top:4px;left:24px;width:20px;height:20px;border-radius:50%;background:#fff}.tg.off{background:#5a4f45}.tg.off:after{left:4px}
+.badge{font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;background:#18301f;color:#7fd796}.badge.y{background:#3a2d10;color:#f0c25a}.badge.r{background:#4a1416;color:#ffb3b3}
+.smp{font-size:12px;color:var(--mut);margin-top:8px}
+@media(max-width:1100px){.x2{grid-template-columns:1fr}.x3{grid-template-columns:1fr 1fr}.fl{grid-template-columns:repeat(5,1fr)}}
+@media print{body{background:#fff;color:#000}header,.atabs,.noprint{display:none!important}.card{border:1px solid #999;background:#fff;color:#000}.card h2{color:#000}.tb td,.tb th{color:#000;border-color:#bbb}}
 </style></head><body>
 <div class="app">
  <header>
@@ -66,6 +84,7 @@ main{display:grid;grid-template-columns:330px 1fr 380px;gap:12px;min-height:0}
   <div class="pill" id="pCourse"></div><div class="pill" id="pCart"></div><div class="pill" id="pRange"></div>
   <div class="clock" id="clock"></div>
  </header>
+ <div class="atabs" id="atabs"></div>
  <div class="kpis" id="kpis"></div>
  <main>
   <section>
@@ -73,8 +92,9 @@ main{display:grid;grid-template-columns:330px 1fr 380px;gap:12px;min-height:0}
     <div class="ctl"><div class="lb">Course</div><div class="seg" id="cCourse"></div></div>
     <div class="ctl"><div class="lb">Carts</div><div class="seg" id="cCart"></div></div>
     <div class="ctl"><div class="lb">Toptracer Range</div><div class="seg" id="cRange"></div></div>
+    <div class="ctl"><div class="lb">Lightning detection <span style="font-weight:500">(Perry Weather or Thor Guard)</span></div><div class="seg" id="cLt"></div></div>
     <button class="ltb" id="ltBtn" onclick="toggleLt()"></button>
-    <div class="note">One tap updates the clubhouse TVs, the website, and the Rewards app. With a lightning detection system connected, this fires on its own and sounds the horns.</div>
+    <div class="note">On Auto-detect, a connected detection system clears the course and sounds the horns on its own. The button is the manual backup. Either way the TVs, website, Rewards app and ranger phones all update.</div>
    </div>
    <div class="card"><h2>Activity</h2><div class="log" id="log"></div></div>
   </section>
@@ -96,13 +116,14 @@ main{display:grid;grid-template-columns:330px 1fr 380px;gap:12px;min-height:0}
    <div class="card"><h2>Open the other screens</h2><div class="links"><a href="Tradition_Clubhouse_Screen.html" target="_blank">Clubhouse TV</a><a href="Tradition_Snack_Bar_Portal.html" target="_blank">Snack Bar portal</a><a href="Tradition_Snack_Bar_Portal.html?view=board" target="_blank">Pickup board</a><a href="Tradition_Rewards_App.html" target="_blank">Rewards app</a><a href="Tradition_Ranger_Starter.html" target="_blank">Ranger & Starter</a></div></div>
   </section>
  </main>
+ <div id="extra" class="hide"></div>
 </div>
 <div class="toast" id="toast"></div>
 <script>
 /* ===== Shared live data: Rewards app <-> Snack Bar portal <-> Admin Board <-> Clubhouse screen =====
    Demo: all four files share one browser storage, so open them in the same browser and they update each other.
    In production this is the Tradition by TAZ server; the screens subscribe to it the same way. */
-const LIVE_KEY='trad_live_v1';
+const LIVE_KEY='trad_live_v2';
 const MENU=[
  ['Specials','turn','⛳','Turn special',7.5,'Hot dog, chips & a fountain drink',['Ketchup','Mustard','Onions','Slaw']],
  ['Specials','bkc','☕','Breakfast combo',7,'Bacon or sausage egg & cheese with coffee',['Bacon','Sausage','Biscuit','Bagel']],
@@ -157,10 +178,10 @@ function seedLive(){
   O(109,'app','Carol S.',[['blt',1,['Wheat','Toasted']],['coffee',1,['Cream']]],'App · points + card','cooking',3),
   O(110,'counter','9:40 group',[['bb',2,['Well done']]],'Pay at pickup','new',1,'At the turn')];
  const tips={104:2,105:1.5,107:4,109:2};o.forEach(x=>{x.tip=tips[x.no]||0;x.total=Math.round((x.items.reduce((a,i)=>a+i.p*i.q,0)*(1+TAX)+x.tip)*100)/100});
- return {v:1,nextNo:111,orders:o,out:[],status:{course:'open',cart:'fairways',range:'open',bays:6,lightning:false,ltAt:0},log:[{t:n-12*m,x:'Marshal sent to hole 5 (7:32 group, +20 min)'},{t:n-25*m,x:'Frost delay lifted · first tee 8:00'}],
+ const S0={v:1,nextNo:111,orders:o,out:[],status:{course:'open',cart:'fairways',range:'open',bays:6,lightning:false,ltAt:0},log:[{t:n-12*m,x:'Marshal sent to hole 5 (7:32 group, +20 min)'},{t:n-25*m,x:'Frost delay lifted · first tee 8:00'}],
   me:{name:'Xander H.',phone:'(704) 555-0142',pts:2140,tier:'Green',card:'Visa ••4242'}};
-}
-function liveGet(){try{const s=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');if(s&&s.orders){LIVE_MEM=s;return s}}catch(e){}
+ seedExtras(S0);return S0}
+function liveGet(){try{const s=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');if(s&&s.orders){if(!s.staff)seedExtras(s);LIVE_MEM=s;return s}}catch(e){}
  if(!LIVE_MEM){LIVE_MEM=seedLive();try{localStorage.setItem(LIVE_KEY,JSON.stringify(LIVE_MEM))}catch(e){}}return LIVE_MEM}
 function liveSet(s){s.v=(s.v||0)+1;LIVE_MEM=s;try{localStorage.setItem(LIVE_KEY,JSON.stringify(s))}catch(e){}try{LIVE_BC&&LIVE_BC.postMessage(s.v)}catch(e){}}
 function onLive(fn){let last=liveGet().v;const chk=()=>{const s=liveGet();if(s.v!==last){last=s.v;const c=document.getElementById('clock');if(c)c.textContent=hm(NOW());fn(s)}};
@@ -187,6 +208,29 @@ function groupsNow(){const now=new Date(NOW()),mins=now.getHours()*60+now.getMin
 function addTask(task){const s=liveGet();s.tasks=s.tasks||[];task.id=NOW()+Math.random();task.at=NOW();task.st='open';s.tasks.unshift(task);s.log.unshift({t:NOW(),x:task.log||task.title});liveSet(s);return task}
 function doneTask(id,note){const s=liveGet();const k=(s.tasks||[]).find(x=>x.id===id);if(!k)return;k.st='done';k.doneAt=NOW();k.note=note;s.log.unshift({t:NOW(),x:`Ranger: ${k.title} · ${note||'done'}`});liveSet(s)}
 function logIt(x){const s=liveGet();s.log.unshift({t:NOW(),x});s.log=s.log.slice(0,60);liveSet(s)}
+
+/* ===== Add-on modules: staff, carts, lessons, waitlist, gift cards, pricing, leagues/outings, reviews (all sample data) ===== */
+function seedExtras(s){const n=Date.now(),h=3600000;
+ s.staff=[['s1','Maria G.','Pro shop','6:30 AM – 2:30 PM',3.4],['s2','Tom B.','Pro shop','10:00 AM – 6:30 PM',0],['s3','Denise W.','Grill','6:30 AM – 2:30 PM',3.3],['s4','Jamal K.','Grill','10:30 AM – 5:00 PM',0],['s5','Al R.','Starter','6:45 AM – 1:00 PM',3.1],['s6','Pat S.','Ranger','8:00 AM – 4:00 PM',1.9],['s7','Kyle M.','Cart barn','6:30 AM – 3:00 PM',3.4],['s8','Ruth A.','Grill','2:00 PM – 6:30 PM',0]]
+  .map(([id,nm,role,sched,ago])=>({id,n:nm,role,sched,in:ago?n-ago*h:null,out:null}));
+ s.cartSvc={7:'Brake squeal · reported Sat',29:'Won\'t hold charge'};
+ s.lessonSlots=[['l1','Today 2:00 PM','30-minute lesson',60],['l2','Today 3:30 PM','30-minute lesson',60],['l3','Tomorrow 10:00 AM','Toptracer swing session',75],['l4','Thu 9:00 AM','Club fitting · driver',50],['l5','Sat 8:30 AM','Junior clinic (ages 8–14)',25]].map(([id,when,type,price])=>({id,when,type,price}));
+ s.lessons=[{slot:'l0',when:'Today 11:00 AM',type:'30-minute lesson',who:'Carol S.',price:60,paid:true},{slot:'l0b',when:'Tomorrow 9:00 AM',type:'Club fitting · irons',who:'Bob W.',price:50,paid:true}];
+ s.waitlist=[{id:'w1',name:'Ray T.',n:4,want:'Sat 7:30–9:30 AM',st:'waiting'},{id:'w2',name:'Gary H.',n:2,want:'Sat 8:00–10:00 AM',st:'waiting'},{id:'w3',name:'Sue K.',n:3,want:'Sun 9:00–11:00 AM',st:'waiting'}];
+ s.gift=[{t:n-26*h,who:'Linda M.',what:'$50 gift card',amt:50,to:'her son-in-law'},{t:n-20*h,who:'Dave L.',what:'5-round pack (Mon–Thu)',amt:265,to:'self'},{t:n-5*h,who:'Online guest',what:'$100 gift card',amt:100,to:'Dad'}];
+ s.pricing=[{id:'p1',n:'Slow weekday afternoons',d:'Mon–Thu, 1–3 PM, when the hour is under half full',adj:-15,on:true},{id:'p2',n:'Rain in the forecast',d:'Next-day times when rain chance is over 60%',adj:-20,on:false},{id:'p3',n:'Last-minute fill',d:'Unsold times inside 2 hours',adj:-10,on:true},{id:'p4',n:'Weekend prime time',d:'Sat–Sun 7–10 AM stays at full posted rate',adj:0,on:true}];
+ s.events=[{id:'e1',kind:'League',n:'Tuesday Seniors League',when:'Tuesdays 8:00 AM',cap:40,in:34,food:''},{id:'e2',kind:'League',n:'Thursday Night Toptracer League',when:'Thursdays 6:00 PM',cap:30,in:22,food:''},{id:'e3',kind:'Outing',n:'Charity Classic (sample)',when:'Sat Dec 12 · 9:00 AM shotgun',cap:72,in:64,food:'Burger buffet for 72 · turn drinks',sent:false}];
+ s.reviews={sent:41,posted:9,list:[{who:'Ken K.',stars:5,txt:'Course in great shape with fast greens.',when:'Real Google review · 12/8/25',pub:true}],priv:[{who:'Sample golfer',stars:2,txt:'Waited 20 minutes for a burger at the turn.',t:n-30*h,done:false}]};
+ s.members={range:18};s.ltAuto=true;s.me.scores=[{d:'Nov 22',sc:88},{d:'Nov 15',sc:91}];s.me.pack=0;s.me.range=false}
+function ensureExtras(){const s=liveGet();if(!s.staff){seedExtras(s);liveSet(s)}return s}
+function hrsOf(p){return p.in?Math.max(0,((p.out||NOW())-p.in)/3600000):0}
+function clockT(id){const s=liveGet();const p=s.staff.find(x=>x.id===id);if(!p)return;if(!p.in||p.out){p.in=NOW();p.out=null;s.log.unshift({t:NOW(),x:`${p.n} clocked in · ${p.role}`})}else{p.out=NOW();s.log.unshift({t:NOW(),x:`${p.n} clocked out · ${hrsOf(p).toFixed(1)} hrs`})}liveSet(s)}
+function grillTips(s){return s.orders.filter(o=>!/pickup/i.test(o.paid)).reduce((a,o)=>a+(o.tip||0),0)}
+function tipSplit(s){const G=s.staff.filter(p=>p.role==='Grill'&&p.in);const tot=G.reduce((a,p)=>a+hrsOf(p),0)||1;const tips=grillTips(s);return G.map(p=>({p,h:hrsOf(p),amt:tips*hrsOf(p)/tot}))}
+function cartService(no,note){const s=liveGet();s.cartSvc=s.cartSvc||{};if(note)s.cartSvc[no]=note;else delete s.cartSvc[no];s.log.unshift({t:NOW(),x:note?`Cart ${no} pulled for service · ${note}`:`Cart ${no} back in the fleet`});liveSet(s)}
+function fleet(){const out={};groupsNow().forEach(g=>out[g.cart]=g);const svc=liveGet().cartSvc||{};
+ return Array.from({length:50},(_,i)=>{const no=i+1,g=out[no];let batt=100-((no*37)%48);if(g)batt=Math.max(9,batt-g.hole*3);return{no,g,batt,note:svc[no],st:svc[no]?'service':g?'out':batt<35?'charging':'barn'}})}
+function csvDown(name,rows){try{const b=new Blob([rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click()}catch(e){}}
 
 const LAT=35.354,LON=-80.812;
 const $=s=>document.querySelector(s);
@@ -228,6 +272,7 @@ function controls(){const st=S.status;
  seg('#cCourse','course',[['open','Open','g'],['frost','Frost delay','y'],['closed','Closed','r']]);
  seg('#cCart','cart',[['fairways','Fairways','g'],['cpo','Cart path only','y'],['walk','Walking only','r']]);
  seg('#cRange','range',[['open','Open','g'],['closed','Closed','r']]);
+ $('#cLt').innerHTML=[[true,'Auto-detect'],[false,'Manual only']].map(([v,l])=>`<button class="${!!S.ltAuto===v?'on g':''}" onclick="const s=liveGet();s.ltAuto=${v};s.log.unshift({t:NOW(),x:'Lightning detection set to ${l}'});liveSet(s);S=s;render()">${l}</button>`).join('');
  const b=$('#ltBtn');b.className='ltb'+(st.lightning?' clear':'');b.textContent=st.lightning?'✓ All clear · reopen course':'⚡ Lightning · clear course & sound horn';
  const pill=(id,ok,txt,cls)=>$(id).innerHTML=`<span class="dot ${cls}"></span>${txt}`;
  pill('#pCourse',0,st.lightning?'Lightning · course closed':{open:'Course open',frost:'Frost delay',closed:'Course closed'}[st.course],st.lightning||st.course==='closed'?'b':st.course==='frost'?'w':'');
@@ -242,7 +287,66 @@ async function weather(){try{const p=await (await fetch(`https://api.weather.gov
  try{const a=await (await fetch(`https://api.weather.gov/alerts/active?point=${LAT},${LON}`)).json();const f=(a.features||[]).map(x=>x.properties.event);if(f.length){$('#wA').style.display='block';$('#wA').textContent='⚠ '+f.join(' · ')}}catch(e){}
  $('#wxSrc').textContent='NWS · '+hm(NOW())}catch(e){$('#wT').textContent='54°';$('#wS').textContent='Partly sunny';$('#wW').textContent='Wind 6 mph SW · sample';$('#wxSrc').textContent='Sample (offline preview)'}}
 function radar(){const f=document.createElement('iframe');f.title='Radar';f.loading='lazy';f.src=`https://embed.windy.com/embed2.html?lat=${LAT}&lon=${LON}&detailLat=${LAT}&detailLon=${LON}&zoom=8&level=surface&overlay=radar&product=radar&menu=&message=true&marker=true&calendar=now&type=map&location=coordinates&metricWind=mph&metricTemp=%C2%B0F&radarRange=-1`;$('#radar').appendChild(f)}
-function render(){kpis();controls();course();grill()}
+
+/* ===================== Add-on tabs ===================== */
+const A={tab:'live',pair:null};
+const ATABS=[['live','Live board'],['carts','Cart fleet'],['staff','Staff & tips'],['sales','Pricing, waitlist & sales'],['prog','Lessons, leagues & outings'],['county','County report'],['reviews','Reviews']];
+function tabsA(){$('#atabs').innerHTML=ATABS.map(([k,l])=>`<button class="${A.tab===k?'on':''}" onclick="A.tab='${k}';render()">${l}</button>`).join('')}
+const kp=(l,v,d)=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d||''}</div></div>`;
+function xCarts(){const F=fleet();const c=s=>F.filter(x=>x.st===s).length;const low=F.filter(x=>x.st==='out'&&x.batt<30);
+ return `<div class="x3">${kp('On the course',c('out'),'tracked by GPS tag')}${kp('Ready in the barn',c('barn'),'charged and clean')}${kp('Charging',c('charging'),'under 35% battery')}${kp('Out for service',c('service'),'not assigned to golfers')}</div>
+ <div class="x2"><div class="card"><h2>Fleet · 50 carts <span class="r">tap a cart</span></h2><div class="fl">${F.map(x=>`<button class="ct ${x.st} ${x.st==='out'&&x.batt<30?'low':''}" onclick="cartD(${x.no})">${x.no}<small>${x.st==='out'?'Hole '+x.g.hole:x.st==='service'?'Service':x.batt+'%'}</small></button>`).join('')}</div>
+ <div style="display:flex;gap:14px;font-size:13px;color:var(--mut);margin-top:10px"><span>🟩 On course</span><span>⬛ In barn</span><span>🟨 Charging</span><span>🟥 Service</span></div></div>
+ <div><div class="card"><h2>Needs attention</h2>${low.map(x=>`<div class="att"><span style="font-size:22px">🔋</span><div class="x"><b>Cart ${x.no} at ${x.batt}% on hole ${x.g.hole}</b><small>${teeLabel(x.g.t)} group · may not finish 18</small></div><button class="sm" onclick="addTask({kind:'pace',t:${x.g.t},hole:${x.g.hole},title:'Swap cart ${x.no} (low battery) on hole ${x.g.hole}',log:'Ranger sent to swap cart ${x.no}'});toast('Sent to the Ranger app')">Send swap</button></div>`).join('')||''}
+ ${F.filter(x=>x.st==='service').map(x=>`<div class="att"><span style="font-size:22px">🔧</span><div class="x"><b>Cart ${x.no}</b><small>${esc(x.note)}</small></div><button class="sm g" onclick="cartService(${x.no},'');S=liveGet();render()">Back in fleet</button></div>`).join('')}</div>
+ <div class="card"><h2>Cart rules</h2><div class="att"><div class="x"><b>${{fairways:'Fairways open · 90° rule',cpo:'Cart path only is ON',walk:'Carts are OFF today'}[S.status.cart]}</b><small>Set on the Live board. With GPS tags, a cart that leaves the path or enters a no-go zone (greens, tee boxes, the creek on 7) beeps and shows here.</small></div></div>
+ <div class="att"><div class="x"><b>End of day</b><small>The system lists any cart not back in the barn at close.</small></div><span class="badge">${c('out')} still out</span></div></div></div></div>
+ <div class="smp">Sample fleet. Live position and battery need GPS cart tags (for example Tagmarshal) or the cart maker's fleet system.</div>`}
+function cartD(no){const x=fleet().find(c=>c.no===no);if(x.st==='service'){cartService(no,'');}else{const n=prompt('Pull cart '+no+' for service? Describe the problem:','');if(!n)return;cartService(no,n)}S=liveGet();render()}
+function xStaff(){const P=S.staff;const on=P.filter(p=>p.in&&!p.out);const T=tipSplit(S);const tips=grillTips(S);
+ return `<div class="x3">${kp('Clocked in now',on.length,'of '+P.length+' scheduled today')}${kp('Hours so far',P.reduce((a,p)=>a+hrsOf(p),0).toFixed(1),'all departments')}${kp('Grill tip pool',money(tips),'split by hours worked')}${kp('Late or missing',P.filter(p=>!p.in).length,'not clocked in yet')}</div>
+ <div class="x2"><div class="card"><h2>Today's schedule &amp; time clock</h2><table class="tb"><tr><th>Name</th><th>Role</th><th>Shift</th><th>Status</th><th class="n">Hours</th><th></th></tr>
+ ${P.map(p=>`<tr><td><b>${p.n}</b></td><td>${p.role}</td><td>${p.sched}</td><td>${p.in&&!p.out?`<span class="badge">In since ${hm(p.in)}</span>`:p.out?`<span class="badge y">Out ${hm(p.out)}</span>`:'<span class="badge r">Not in</span>'}</td><td class="n">${hrsOf(p).toFixed(1)}</td><td class="n"><button class="sm g" onclick="clockT('${p.id}');S=liveGet();render()">${p.in&&!p.out?'Clock out':'Clock in'}</button></td></tr>`).join('')}</table>
+ <div class="smp">Staff clock in on the register or the staff app with a PIN. Names here are sample staff.</div></div>
+ <div class="card"><h2>Grill tip split <span class="r">auto, by hours</span></h2><table class="tb"><tr><th>Name</th><th class="n">Hours</th><th class="n">Share</th></tr>${T.map(x=>`<tr><td><b>${x.p.n}</b></td><td class="n">${x.h.toFixed(1)}</td><td class="n"><b>${money(x.amt)}</b></td></tr>`).join('')||'<tr><td colspan="3" style="color:var(--mut)">No grill staff clocked in yet.</td></tr>'}</table>
+ <div style="display:flex;gap:8px;margin-top:12px"><button class="sm" onclick="csvDown('tradition-timesheet.csv',[['Name','Role','In','Out','Hours','Tips'],...S.staff.map(p=>[p.n,p.role,p.in?hm(p.in):'',p.out?hm(p.out):'',hrsOf(p).toFixed(2),(tipSplit(S).find(x=>x.p.id===p.id)?.amt||0).toFixed(2)])]);toast('Timesheet downloaded')">Export for payroll (CSV)</button></div>
+ <div class="smp">Split rule (pooled by hours, or each server keeps their own) is the club's choice.</div></div></div>`}
+function xSales(){const W=S.waitlist,G=S.gift;const gs=G.reduce((a,g)=>a+g.amt,0);const d15=S.pricing.find(p=>p.id==='p1').on;
+ const rows=[[780,35],[796,25],[812,50],[828,25],[844,0],[860,50],[876,75]];
+ return `<div class="x3">${kp('Gift cards & packs',money(gs),G.length+' sold · paid up front')}${kp('On the waitlist',W.filter(w=>w.st==='waiting').length,'golfers wanting a full time')}${kp('Range members',S.members.range,'unlimited Toptracer plan')}${kp('Pricing rules on',S.pricing.filter(p=>p.on).length,'of '+S.pricing.length)}</div>
+ <div class="x2"><div><div class="card"><h2>Demand pricing rules</h2>${S.pricing.map(p=>`<div class="att"><div class="x"><b>${p.n} ${p.adj?`<span class="badge y">${p.adj}%</span>`:'<span class="badge">Full rate</span>'}</b><small>${p.d}</small></div><button class="tg ${p.on?'':'off'}" onclick="const s=liveGet();const r=s.pricing.find(x=>x.id==='${p.id}');r.on=!r.on;s.log.unshift({t:NOW(),x:'Pricing rule &quot;${p.n}&quot; turned '+(r.on?'on':'off')});liveSet(s);S=s;render()"></button></div>`).join('')}
+ <div class="smp">Prices never go below a floor the club sets, and posted senior, junior and hero rates stay as they are. Any county limits on rates are built in as rules.</div></div>
+ <div class="card"><h2>This afternoon · what golfers see online</h2><table class="tb"><tr><th>Tee time</th><th>Booked</th><th class="n">Posted</th><th class="n">Online price</th></tr>${rows.map(([t,f])=>{const cut=d15&&f<50;return`<tr><td>${teeLabel(t)}</td><td>${f}% full</td><td class="n">$59</td><td class="n"><b style="color:${cut?'#f0c25a':'inherit'}">${cut?'$50':'$59'}</b></td></tr>`}).join('')}</table></div></div>
+ <div><div class="card"><h2>Waitlist</h2>${W.map(w=>`<div class="att"><div class="x"><b>${esc(w.name)} · ${w.n} players</b><small>Wants ${w.want}</small></div>${w.st==='waiting'?`<button class="sm" onclick="offerW('${w.id}')">Offer open time</button>`:w.st==='offered'?'<span class="badge y">Text sent · holding 15 min</span>':'<span class="badge">Booked</span>'}</div>`).join('')}
+ <div class="smp">When a booked time cancels, the system texts the next golfer who fits and holds the time for 15 minutes. It can run on its own.</div></div>
+ <div class="card"><h2>Gift cards &amp; round packs</h2><table class="tb">${G.slice().reverse().map(g=>`<tr><td>${hm(g.t)}</td><td><b>${esc(g.what)}</b><br><span style="color:var(--mut)">${esc(g.who)} → ${esc(g.to)}</span></td><td class="n">${money(g.amt)}</td></tr>`).join('')}</table><div class="smp">Sold on the website, in the Rewards app and at the counter. Balances live on the golfer's profile, so there is no card to lose.</div></div></div></div>`}
+function offerW(id){const s=liveGet();const w=s.waitlist.find(x=>x.id===id);w.st='offered';w.slot=w.want.split(' ')[0]+' 9:12 AM';s.log.unshift({t:NOW(),x:`Waitlist: ${w.slot} offered to ${w.name} by text`});liveSet(s);S=s;toast('Text sent to '+w.name);render()}
+function xProg(){const E=S.events;
+ return `<div class="x2"><div class="card"><h2>Lessons &amp; fittings <span class="r">the pro's calendar</span></h2><table class="tb"><tr><th>When</th><th>What</th><th>Golfer</th><th class="n">Paid</th></tr>
+ ${S.lessons.map(l=>`<tr><td>${l.when}</td><td>${l.type}</td><td><b>${esc(l.who)}</b></td><td class="n">${money(l.price)}</td></tr>`).join('')}
+ ${S.lessonSlots.filter(sl=>!S.lessons.some(l=>l.slot===sl.id)).map(sl=>`<tr style="color:var(--mut)"><td>${sl.when}</td><td>${sl.type}</td><td>Open · bookable online</td><td class="n">${money(sl.price)}</td></tr>`).join('')}</table>
+ <div class="smp">Golfers book and pay in the Rewards app or on the website. The pro sets the open times and prices (sample prices shown).</div></div>
+ <div>${E.map(e=>`<div class="card"><h2>${e.kind} <span class="r">${e.when}</span></h2><div class="att" style="border:0;padding-top:0"><div class="x"><b style="font-size:18px">${esc(e.n)}</b><small>${e.in} of ${e.cap} spots filled${e.food?' · '+esc(e.food):''}</small><div style="height:8px;background:#2a2420;border-radius:99px;margin-top:8px"><div style="height:8px;border-radius:99px;background:var(--gold);width:${e.in/e.cap*100}%"></div></div></div></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sm" onclick="A.pair=A.pair==='${e.id}'?null:'${e.id}';render()">${A.pair===e.id?'Hide pairings':'Build pairings'}</button>${e.food?`<button class="sm ${e.sent?'g':''}" onclick="foodE('${e.id}')">${e.sent?'✓ Food order at the grill':'Send food order to the grill'}</button>`:''}<button class="sm g" onclick="toast('Live scoring board opens in TeeUp (demo)')">Live scoring</button></div>
+ ${A.pair===e.id?`<table class="tb" style="margin-top:10px">${Array.from({length:5},(_,i)=>`<tr><td><b>${e.kind==='Outing'?'Hole '+(i*4+1):teeLabel(480+i*8)}</b></td><td>${[0,1,2,3].map(j=>NAMES[(i*4+j+e.in)%NAMES.length]).join(' · ')}</td></tr>`).join('')}<tr><td colspan="2" style="color:var(--mut)">…and ${Math.ceil(e.in/4)-5} more groups, balanced by handicap</td></tr></table>`:''}</div>`).join('')}</div></div>`}
+function foodE(id){const s=liveGet();const e=s.events.find(x=>x.id===id);if(e.sent)return;e.sent=true;liveSet(s);addOrder({src:'counter',name:'Outing · '+e.n,items:[{k:'burger',n:MI('burger').n,p:MI('burger').p,q:12,mods:['Buffet tray 1 of 6']},{k:'soda',n:MI('soda').n,p:MI('soda').p,q:12,mods:[]}],paid:'House account · Outing',pickup:'Bar'});S=liveGet();toast('Sent to the Snack Bar kitchen screen');render()}
+const CR=[['Regular (18 w/ cart)',1480],['Senior 60+ / Hero / College',1105],['Twilight',640],['Junior',118],['9 holes',395],['League & outing play',512]];const CTOT=CR.reduce((a,r)=>a+r[1],0);
+ const CV=[['Green & cart fees',212400],['Toptracer Range',38150],['Pub & Grill',41980],['Pro shop',18730],['Lessons & fittings',4200],['Gift cards & packs',6315]];
+function xCounty(){const m=new Date(NOW()).toLocaleString('en-US',{month:'long',year:'numeric'});
+ const R=CR,V=CV,tot=CTOT;const vt=V.reduce((a,r)=>a+r[1],0);
+ return `<div class="card"><h2>Monthly report · Mecklenburg County Park and Recreation <span class="r">${m}</span></h2>
+ <div class="x3">${kp('Rounds played',tot.toLocaleString(),'<b>+6%</b> vs. same month last year')}${kp('Gross revenue','$'+vt.toLocaleString(),'all departments')}${kp('Days closed / delayed','2 · 5','weather and frost, from the course log')}${kp('Rewards members',486,'<b>+52</b> this month')}</div>
+ <div class="x2"><div><table class="tb"><tr><th>Rounds by rate</th><th class="n">Rounds</th><th class="n">Share</th></tr>${R.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1].toLocaleString()}</td><td class="n">${Math.round(r[1]/tot*100)}%</td></tr>`).join('')}<tr><td><b>Total</b></td><td class="n"><b>${tot.toLocaleString()}</b></td><td class="n">100%</td></tr></table></div>
+ <div><table class="tb"><tr><th>Revenue by department</th><th class="n">Amount</th></tr>${V.map(r=>`<tr><td>${r[0]}</td><td class="n">$${r[1].toLocaleString()}</td></tr>`).join('')}<tr><td><b>Total</b></td><td class="n"><b>$${vt.toLocaleString()}</b></td></tr></table></div></div>
+ <div class="noprint" style="display:flex;gap:8px;margin-top:14px"><button class="sm" onclick="window.print()">Print / save as PDF</button><button class="sm g" onclick="csvDown('tradition-county-report.csv',[['Category','Value'],...CR,...CV]);toast('Report downloaded')">Download CSV</button><button class="sm g" onclick="toast('Demo: report scheduled for the 1st of each month')">Email on the 1st of each month</button></div>
+ <div class="smp">Sample numbers. The system fills this from the tee sheet, registers and course log on its own. The layout gets matched to whatever the county and the management company actually require.</div></div>`}
+function xReviews(){const V=S.reviews;
+ return `<div class="x3">${kp('Thank-you messages sent',V.sent,'this week, after each round')}${kp('Google reviews posted',V.posted,'from those messages')}${kp('Private feedback',V.priv.filter(p=>!p.done).length,'needs a reply')}${kp('Newest GolfPass review','Sep 2023','before this program')}</div>
+ <div class="x2"><div class="card"><h2>Private feedback <span class="r">never posted publicly</span></h2>${V.priv.map((p,i)=>`<div class="att"><div class="x"><b>${'★'.repeat(p.stars)}${'☆'.repeat(5-p.stars)} · ${esc(p.who)}</b><small>${esc(p.txt)}</small></div>${p.done?'<span class="badge">Replied</span>':`<button class="sm" onclick="const s=liveGet();s.reviews.priv[${i}].done=true;s.log.unshift({t:NOW(),x:'Pro shop replied to private feedback from ${esc(p.who)}'});liveSet(s);S=s;toast('Reply sent with a grill credit');render()">Reply + $5 grill credit</button>`}</div>`).join('')||'<div style="color:var(--mut)">Nothing waiting.</div>'}
+ <div class="smp">Golfers who rate a round 3 stars or lower are asked what went wrong, and it comes here instead of going public.</div></div>
+ <div class="card"><h2>Recent public reviews</h2>${V.list.slice().reverse().map(r=>`<div class="att"><div class="x"><b>${'★'.repeat(r.stars)} · ${esc(r.who)}</b><small>${esc(r.txt)}<br>${esc(r.when)}</small></div></div>`).join('')}<div class="smp">Happy golfers get a one-tap link to the club's Google review page.</div></div></div>`}
+
+function render(){S=liveGet();tabsA();kpis();controls();course();grill();const live=A.tab==='live';$('#kpis').classList.toggle('hide',!live);document.querySelector('main').classList.toggle('hide',!live);const x=$('#extra');x.classList.toggle('hide',live);if(!live)x.innerHTML={carts:xCarts,staff:xStaff,sales:xSales,prog:xProg,county:xCounty,reviews:xReviews}[A.tab]()}
 setInterval(()=>$('#clock').textContent=hm(NOW()),10000);$('#clock').textContent=hm(NOW());
 onLive(s=>{S=s;render()});setInterval(render,60000);
 render();weather();radar();setInterval(weather,600000);

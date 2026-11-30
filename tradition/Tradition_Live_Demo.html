@@ -72,7 +72,7 @@ button{font:inherit;cursor:pointer}
     <div class="intro" id="intro"><div class="box">
      <h1>A day at The Tradition, start to finish</h1>
      <p>Watch a full Monday run on Tradition by TAZ, from a frost delay at 6:30 AM to closing the drawer at 6:30 PM. Every screen is the real system, working from the same live data:</p>
-     <ul><li><b>Admin Board</b> for the head pro and managers</li><li><b>Snack Bar POS</b> and the pickup board</li><li><b>Tradition Rewards app</b> on a golfer's phone</li><li><b>Ranger &amp; Starter app</b> out on the course</li><li><b>Clubhouse TV</b> in the pro shop</li></ul>
+     <ul><li><b>Admin Board</b> for the head pro and managers, with staff, carts, pricing and the county report</li><li><b>Snack Bar POS</b> and the pickup board</li><li><b>Tradition Rewards app</b> on a golfer's phone</li><li><b>Ranger &amp; Starter app</b> out on the course</li><li><b>Clubhouse TV</b> in the pro shop</li></ul>
      <p style="font-size:15px;color:var(--mut)">The whole day takes about 5 minutes. Pause anytime, or click a screen tab to look closer. Sample golfers and sales; live weather.</p>
      <button class="btn big" onclick="start()">▶ Start the day</button></div></div>
     <div class="sum hide" id="sum"></div>
@@ -85,7 +85,7 @@ button{font:inherit;cursor:pointer}
 /* ===== Shared live data: Rewards app <-> Snack Bar portal <-> Admin Board <-> Clubhouse screen =====
    Demo: all four files share one browser storage, so open them in the same browser and they update each other.
    In production this is the Tradition by TAZ server; the screens subscribe to it the same way. */
-const LIVE_KEY='trad_live_v1';
+const LIVE_KEY='trad_live_v2';
 const MENU=[
  ['Specials','turn','⛳','Turn special',7.5,'Hot dog, chips & a fountain drink',['Ketchup','Mustard','Onions','Slaw']],
  ['Specials','bkc','☕','Breakfast combo',7,'Bacon or sausage egg & cheese with coffee',['Bacon','Sausage','Biscuit','Bagel']],
@@ -140,10 +140,10 @@ function seedLive(){
   O(109,'app','Carol S.',[['blt',1,['Wheat','Toasted']],['coffee',1,['Cream']]],'App · points + card','cooking',3),
   O(110,'counter','9:40 group',[['bb',2,['Well done']]],'Pay at pickup','new',1,'At the turn')];
  const tips={104:2,105:1.5,107:4,109:2};o.forEach(x=>{x.tip=tips[x.no]||0;x.total=Math.round((x.items.reduce((a,i)=>a+i.p*i.q,0)*(1+TAX)+x.tip)*100)/100});
- return {v:1,nextNo:111,orders:o,out:[],status:{course:'open',cart:'fairways',range:'open',bays:6,lightning:false,ltAt:0},log:[{t:n-12*m,x:'Marshal sent to hole 5 (7:32 group, +20 min)'},{t:n-25*m,x:'Frost delay lifted · first tee 8:00'}],
+ const S0={v:1,nextNo:111,orders:o,out:[],status:{course:'open',cart:'fairways',range:'open',bays:6,lightning:false,ltAt:0},log:[{t:n-12*m,x:'Marshal sent to hole 5 (7:32 group, +20 min)'},{t:n-25*m,x:'Frost delay lifted · first tee 8:00'}],
   me:{name:'Xander H.',phone:'(704) 555-0142',pts:2140,tier:'Green',card:'Visa ••4242'}};
-}
-function liveGet(){try{const s=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');if(s&&s.orders){LIVE_MEM=s;return s}}catch(e){}
+ seedExtras(S0);return S0}
+function liveGet(){try{const s=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');if(s&&s.orders){if(!s.staff)seedExtras(s);LIVE_MEM=s;return s}}catch(e){}
  if(!LIVE_MEM){LIVE_MEM=seedLive();try{localStorage.setItem(LIVE_KEY,JSON.stringify(LIVE_MEM))}catch(e){}}return LIVE_MEM}
 function liveSet(s){s.v=(s.v||0)+1;LIVE_MEM=s;try{localStorage.setItem(LIVE_KEY,JSON.stringify(s))}catch(e){}try{LIVE_BC&&LIVE_BC.postMessage(s.v)}catch(e){}}
 function onLive(fn){let last=liveGet().v;const chk=()=>{const s=liveGet();if(s.v!==last){last=s.v;const c=document.getElementById('clock');if(c)c.textContent=hm(NOW());fn(s)}};
@@ -170,6 +170,29 @@ function groupsNow(){const now=new Date(NOW()),mins=now.getHours()*60+now.getMin
 function addTask(task){const s=liveGet();s.tasks=s.tasks||[];task.id=NOW()+Math.random();task.at=NOW();task.st='open';s.tasks.unshift(task);s.log.unshift({t:NOW(),x:task.log||task.title});liveSet(s);return task}
 function doneTask(id,note){const s=liveGet();const k=(s.tasks||[]).find(x=>x.id===id);if(!k)return;k.st='done';k.doneAt=NOW();k.note=note;s.log.unshift({t:NOW(),x:`Ranger: ${k.title} · ${note||'done'}`});liveSet(s)}
 function logIt(x){const s=liveGet();s.log.unshift({t:NOW(),x});s.log=s.log.slice(0,60);liveSet(s)}
+
+/* ===== Add-on modules: staff, carts, lessons, waitlist, gift cards, pricing, leagues/outings, reviews (all sample data) ===== */
+function seedExtras(s){const n=Date.now(),h=3600000;
+ s.staff=[['s1','Maria G.','Pro shop','6:30 AM – 2:30 PM',3.4],['s2','Tom B.','Pro shop','10:00 AM – 6:30 PM',0],['s3','Denise W.','Grill','6:30 AM – 2:30 PM',3.3],['s4','Jamal K.','Grill','10:30 AM – 5:00 PM',0],['s5','Al R.','Starter','6:45 AM – 1:00 PM',3.1],['s6','Pat S.','Ranger','8:00 AM – 4:00 PM',1.9],['s7','Kyle M.','Cart barn','6:30 AM – 3:00 PM',3.4],['s8','Ruth A.','Grill','2:00 PM – 6:30 PM',0]]
+  .map(([id,nm,role,sched,ago])=>({id,n:nm,role,sched,in:ago?n-ago*h:null,out:null}));
+ s.cartSvc={7:'Brake squeal · reported Sat',29:'Won\'t hold charge'};
+ s.lessonSlots=[['l1','Today 2:00 PM','30-minute lesson',60],['l2','Today 3:30 PM','30-minute lesson',60],['l3','Tomorrow 10:00 AM','Toptracer swing session',75],['l4','Thu 9:00 AM','Club fitting · driver',50],['l5','Sat 8:30 AM','Junior clinic (ages 8–14)',25]].map(([id,when,type,price])=>({id,when,type,price}));
+ s.lessons=[{slot:'l0',when:'Today 11:00 AM',type:'30-minute lesson',who:'Carol S.',price:60,paid:true},{slot:'l0b',when:'Tomorrow 9:00 AM',type:'Club fitting · irons',who:'Bob W.',price:50,paid:true}];
+ s.waitlist=[{id:'w1',name:'Ray T.',n:4,want:'Sat 7:30–9:30 AM',st:'waiting'},{id:'w2',name:'Gary H.',n:2,want:'Sat 8:00–10:00 AM',st:'waiting'},{id:'w3',name:'Sue K.',n:3,want:'Sun 9:00–11:00 AM',st:'waiting'}];
+ s.gift=[{t:n-26*h,who:'Linda M.',what:'$50 gift card',amt:50,to:'her son-in-law'},{t:n-20*h,who:'Dave L.',what:'5-round pack (Mon–Thu)',amt:265,to:'self'},{t:n-5*h,who:'Online guest',what:'$100 gift card',amt:100,to:'Dad'}];
+ s.pricing=[{id:'p1',n:'Slow weekday afternoons',d:'Mon–Thu, 1–3 PM, when the hour is under half full',adj:-15,on:true},{id:'p2',n:'Rain in the forecast',d:'Next-day times when rain chance is over 60%',adj:-20,on:false},{id:'p3',n:'Last-minute fill',d:'Unsold times inside 2 hours',adj:-10,on:true},{id:'p4',n:'Weekend prime time',d:'Sat–Sun 7–10 AM stays at full posted rate',adj:0,on:true}];
+ s.events=[{id:'e1',kind:'League',n:'Tuesday Seniors League',when:'Tuesdays 8:00 AM',cap:40,in:34,food:''},{id:'e2',kind:'League',n:'Thursday Night Toptracer League',when:'Thursdays 6:00 PM',cap:30,in:22,food:''},{id:'e3',kind:'Outing',n:'Charity Classic (sample)',when:'Sat Dec 12 · 9:00 AM shotgun',cap:72,in:64,food:'Burger buffet for 72 · turn drinks',sent:false}];
+ s.reviews={sent:41,posted:9,list:[{who:'Ken K.',stars:5,txt:'Course in great shape with fast greens.',when:'Real Google review · 12/8/25',pub:true}],priv:[{who:'Sample golfer',stars:2,txt:'Waited 20 minutes for a burger at the turn.',t:n-30*h,done:false}]};
+ s.members={range:18};s.ltAuto=true;s.me.scores=[{d:'Nov 22',sc:88},{d:'Nov 15',sc:91}];s.me.pack=0;s.me.range=false}
+function ensureExtras(){const s=liveGet();if(!s.staff){seedExtras(s);liveSet(s)}return s}
+function hrsOf(p){return p.in?Math.max(0,((p.out||NOW())-p.in)/3600000):0}
+function clockT(id){const s=liveGet();const p=s.staff.find(x=>x.id===id);if(!p)return;if(!p.in||p.out){p.in=NOW();p.out=null;s.log.unshift({t:NOW(),x:`${p.n} clocked in · ${p.role}`})}else{p.out=NOW();s.log.unshift({t:NOW(),x:`${p.n} clocked out · ${hrsOf(p).toFixed(1)} hrs`})}liveSet(s)}
+function grillTips(s){return s.orders.filter(o=>!/pickup/i.test(o.paid)).reduce((a,o)=>a+(o.tip||0),0)}
+function tipSplit(s){const G=s.staff.filter(p=>p.role==='Grill'&&p.in);const tot=G.reduce((a,p)=>a+hrsOf(p),0)||1;const tips=grillTips(s);return G.map(p=>({p,h:hrsOf(p),amt:tips*hrsOf(p)/tot}))}
+function cartService(no,note){const s=liveGet();s.cartSvc=s.cartSvc||{};if(note)s.cartSvc[no]=note;else delete s.cartSvc[no];s.log.unshift({t:NOW(),x:note?`Cart ${no} pulled for service · ${note}`:`Cart ${no} back in the fleet`});liveSet(s)}
+function fleet(){const out={};groupsNow().forEach(g=>out[g.cart]=g);const svc=liveGet().cartSvc||{};
+ return Array.from({length:50},(_,i)=>{const no=i+1,g=out[no];let batt=100-((no*37)%48);if(g)batt=Math.max(9,batt-g.hole*3);return{no,g,batt,note:svc[no],st:svc[no]?'service':g?'out':batt<35?'charging':'barn'}})}
+function csvDown(name,rows){try{const b=new Blob([rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click()}catch(e){}}
 
 const $=s=>document.querySelector(s);
 const SCREENS=[
@@ -199,7 +222,7 @@ const EV=[
  {m:480,ic:'🎯',t:'Toptracer Range opens',b:'Range status flips to open, and the bay count shows on the clubhouse TV and in the app.',f:'tv',
   go(){setStatus({range:'open',bays:12},'Toptracer Range open · 12 bays')}},
  {m:540,ic:'💳',t:'A counter order with a tip',b:'A walk-up orders at the grill. The golfer picks a tip on the screen and pays by card. The order number goes straight to the kitchen queue.',f:'snack',
-  go(){addOrder({src:'counter',name:'Cart 21',items:[item('burger',1,['Medium']),item('soda',1,['Sweet tea'])],tip:2,paid:'Card · Visa ••4821',pickup:'Bar'});inFrame('snack',"go('orders')")}},
+  go(){inFrame('snack',"go('orders')");addOrder({src:'counter',name:'Cart 21',items:[item('burger',1,['Medium']),item('soda',1,['Sweet tea'])],tip:2,paid:'Card · Visa ••4821',pickup:'Bar'});inFrame('snack',"go('orders')")}},
  {m:585,ic:'🐢',t:'A group falls behind',b:'The Admin Board flags a group 10+ minutes behind pace and a gap opening behind them. The pro taps "Send ranger" and the job goes to the ranger\'s phone.',f:'admin',
   go(){const g=groupsNow().sort((a,b)=>b.behind-a.behind)[0];if(g)addTask({kind:'pace',t:g.t,hole:g.hole,title:`Pace check · ${teeLabel(g.t)} group on hole ${g.hole}`,log:`Marshal sent to hole ${g.hole} (${teeLabel(g.t)} group)`})}},
  {m:592,ic:'👋',t:'The ranger handles it',b:'The ranger sees the job, drives over, and logs a friendly pace reminder. The Admin Board updates to "Ranger visited".',f:'ranger',
@@ -223,13 +246,29 @@ const EV=[
   go(){setStatus({lightning:false,course:'open'},'All clear: course reopened after 30-minute lightning delay')}},
  {m:960,ic:'🌅',t:'Twilight starts',b:'After 4 PM, twilight rates kick in automatically at the register, and the TV ticker shows open afternoon tee times.',f:'tv',
   go(){setStatus({cart:'fairways'},'Carts back on fairways · twilight rates on');const s=liveGet();s.out=[];liveSet(s)}},
- {m:1020,ic:'🧾',t:'Shift change at the grill',b:'The morning shift checks out: sales and tips by tender, ready to print and close the drawer.',f:'snack',
-  go(){inFrame('snack',"go('shift')")}},
+ {m:1020,ic:'🧾',t:'Shift change at the grill',b:'The morning shift clocks out. Tips are pooled and split by hours worked, and the hours are ready for payroll.',f:'snack',
+  go(){clockT('s3');clockT('s5');inFrame('snack',"go('shift')")}},
+ {m:394,ic:'🕡',t:'Staff clock in',b:'The opening crew clocks in with a PIN. The Admin Board shows who is in, who is late, and hours so far. No paper timesheet.',f:'admin',at:'staff',
+  go(){['s1','s3','s7'].forEach(clockT)}},
+ {m:500,ic:'🏌️',t:'A lesson booked from the app',b:'A golfer books a 30-minute lesson with the pro and pays in the app. It lands on the pro\'s calendar with no phone tag.',f:'app',
+  go(){['s5','s6'].forEach(clockT);inFrame('app',"go('lessons')");setTimeout(()=>{const s=liveGet();const sl=s.lessonSlots[0];s.lessons.push({slot:sl.id,when:sl.when,type:sl.type,who:s.me.name,price:sl.price,paid:true,me:true});s.log.unshift({t:NOW(),x:s.me.name+' booked: '+sl.type+' · '+sl.when});liveSet(s)},1300)}},
+ {m:562,ic:'⏱️',t:'A Saturday time opens up',b:'A foursome cancels Saturday 9:12. The waitlist texts the next golfer who wanted that window and holds the time for 15 minutes. He books it from his phone.',f:'app',
+  go(){const s=liveGet();const w=s.waitlist.find(x=>x.me);w.st='offered';w.slot='Sat 9:12 AM';s.log.unshift({t:NOW(),x:'Waitlist: Sat 9:12 AM offered to '+w.name+' by text'});liveSet(s);inFrame('app',"go('wait')");setTimeout(()=>{const s2=liveGet();s2.waitlist.find(x=>x.me).st='booked';s2.log.unshift({t:NOW(),x:'Waitlist: '+s2.me.name+' booked Sat 9:12 AM'});liveSet(s2)},1700)}},
+ {m:708,ic:'👩‍🍳',t:'The kitchen screen',b:'In the kitchen, every ticket is on one wall screen, oldest first, turning yellow then red as it waits. Cooks tap items as they plate them and call the number when it is done.',f:'snack',
+  go(){['s2','s4'].forEach(clockT);inFrame('snack',"go('kds')")}},
+ {m:782,ic:'🏷️',t:'Slow afternoon? Prices adjust',b:'The 1 to 3 PM tee times are under half full, so the online price drops 15% on its own to fill them. Weekend mornings stay at full rate. The club sets the rules and the floor.',f:'admin',at:'sales',
+  go(){const s=liveGet();s.gift.push({t:NOW(),who:'Online guest',what:'$100 gift card',amt:100,to:'Dad'});s.log.unshift({t:NOW(),x:'Demand pricing: 1–3 PM times dropped to $50 online · $100 gift card sold on the website'});liveSet(s)}},
+ {m:932,ic:'🔋',t:'A cart is running low',b:'Cart fleet tracking shows a cart low on battery out on the course. One tap sends the ranger a swap job before the group gets stranded.',f:'admin',at:'carts',
+  go(){clockT('s8');const x=fleet().filter(c=>c.st==='out').sort((a,b)=>a.batt-b.batt)[0];if(x)addTask({kind:'pace',t:x.g.t,hole:x.g.hole,title:`Swap cart ${x.no} (low battery) on hole ${x.g.hole}`,log:`Ranger sent to swap cart ${x.no}`})}},
+ {m:1000,ic:'📝',t:'Round done: score posted, review asked',b:'A golfer finishes, posts his score to his handicap, and gets asked how the round was. Five stars go to Google. Three or fewer go privately to the pro shop.',f:'app',
+  go(){const k=(liveGet().tasks||[]).find(x=>x.st==='open'&&x.kind==='pace');if(k)doneTask(k.id,'cart swapped');inFrame('app',"A.sc=A.sc.map((x,i)=>x??PAR[i]+(i%3===0?1:0));go('score')");setTimeout(()=>inFrame('app',"postScore();A.stars=5;render()"),1300);setTimeout(()=>inFrame('app',"sendRate(true)"),2600)}},
+ {m:1062,ic:'🏛️',t:'The county report writes itself',b:'Rounds by rate, revenue by department and weather delays, pulled straight from the day\'s data into the monthly report for Mecklenburg County. Print it or have it emailed on the 1st.',f:'admin',at:'county',go(){}},
  {m:1080,ic:'📊',t:'End of day on the Admin Board',b:'Management sees the whole day in one place: rounds, revenue, grill wait times, tips, and every ranger job and course issue in the log.',f:'admin',go(){}},
  {m:1110,ic:'🏁',t:'Day complete',b:'That is a full day on Tradition by TAZ.',f:'admin',go(){summary()}}
 ];
+EV.sort((a,b)=>a.m-b.m);
 /* ---------- engine ---------- */
-function freshState(){const s=seedLive();s.orders=[];s.nextNo=101;s.log=[];s.tasks=[];s.starter={};s.out=[];s.status={course:'frost',cart:'cpo',range:'closed',bays:12,lightning:false};s.sim={on:true,t:today(START)};s.me.pts=1960;return s}
+function freshState(){const s=seedLive();s.orders=[];s.nextNo=101;s.log=[];s.tasks=[];s.starter={};s.out=[];s.status={course:'frost',cart:'cpo',range:'closed',bays:12,lightning:false};s.sim={on:true,t:today(START)};s.me.pts=1960;s.staff.forEach(p=>{p.in=null;p.out=null});s.gift=[];s.lessons=s.lessons.filter(l=>!l.me);s.waitlist.push({id:'wme',name:s.me.name,n:4,want:'Sat 7:30–9:30 AM',st:'waiting',me:true});s.reviews.sent=0;s.reviews.posted=0;s.reviews.priv=[];s.cartSvc={7:'Brake squeal · reported Sat'};return s}
 function autoKitchen(s){const n=NOW();s.orders.forEach(o=>{const age=(n-o.t)/60000;
  if(o.status==='new'&&age>=2)o.status='cooking';else if(o.status==='cooking'&&age>=7){o.status='ready';o.readyAt=Math.min(n,o.t+(7+o.no%4)*60000)}else if(o.status==='ready'&&(n-(o.readyAt||n))/60000>=7){o.status='done';if(/pickup/i.test(o.paid)){o.paid='Card · at pickup';o.tip=2;o.total=Math.round((subOf(o)*(1+TAX)+2)*100)/100}}});
 
@@ -246,7 +285,8 @@ function autoKitchen(s){const n=NOW();s.orders.forEach(o=>{const age=(n-o.t)/600
 function tick(){if(!D.on)return;const s=liveGet();s.sim.t+=2*60000*D.speed;autoKitchen(s);liveSet(s);
  const m=simMin();while(D.idx<EV.length&&EV[D.idx].m<=m){const e=EV[D.idx];D.idx++;try{e.go()}catch(err){console.log(err)}show(e)}
  clock();if(m>=END&&!D.ended){D.ended=true;pause()}}
-function show(e){$('#now').innerHTML=`<div class="tm">${teeLabel(e.m)}</div><h2>${e.ic} ${e.t}</h2><p>${e.b}</p><div class="watch">Watch: <b>${SCREENS.find(x=>x.k===e.f).n}</b></div>`;
+function at(k){inFrame('admin',`if(typeof A!=='undefined'){A.tab='${k}';render()}`)}
+function show(e){if(e.f==='admin')at(e.at||'live');$('#now').innerHTML=`<div class="tm">${teeLabel(e.m)}</div><h2>${e.ic} ${e.t}</h2><p>${e.b}</p><div class="watch">Watch: <b>${SCREENS.find(x=>x.k===e.f).n}</b></div>`;
  if(D.follow)focus(e.f);else ping(e.f);tl()}
 function tl(){const m=simMin();$('#tl').innerHTML=EV.map((e,i)=>`<div class="ev ${i<D.idx?'done':''} ${i===D.idx-1?'cur':''}"><span class="h">${teeLabel(e.m).replace(':00 ',' ')}</span><span class="ic">${e.ic}</span><span>${e.t}</span></div>`).join('');
  const c=$('#tl .cur');if(c)c.scrollIntoView({block:'nearest'});
@@ -259,7 +299,7 @@ function play(){if(D.ended)return;D.on=true;$('#play').textContent='❚❚ Pause
 function pause(){D.on=false;$('#play').textContent=D.ended?'Done':'▶ Play';clearInterval(D.timer)}
 function toggle(){if($('#intro').classList.contains('hide')===false){start();return}D.on?pause():play()}
 function loadFrames(){SCREENS.forEach(x=>{fr(x.k).src=x.url+(x.url.includes('?')?'&':'?')+'sim='+Date.now()})}
-function start(){try{localStorage.setItem('trad_app_mine','[]')}catch(e){}const s=freshState();liveSet(s);D.idx=0;D.ended=false;$('#sum').classList.add('hide');$('#intro').classList.add('hide');loadFrames();show({m:START,ic:'🌄',t:'6:30 AM · The day begins',b:'Staff arrive and open up. Press pause anytime to look closer at a screen.',f:'admin'});clock();setTimeout(play,2200)}
+function start(){try{localStorage.setItem('trad_app_mine','[]')}catch(e){}const s=freshState();liveSet(s);D.idx=0;D.ended=false;$('#sum').classList.add('hide');$('#intro').classList.add('hide');loadFrames();show({m:START,ic:'🌄',t:'6:30 AM · The day begins',b:'Staff arrive and open up. Press pause anytime to look closer at a screen.',f:'admin'});clock();setTimeout(play,3500)}
 function restart(){pause();start()}
 function exitSim(){pause();const s=liveGet();s.sim={on:false};liveSet(s);liveReset();loadFrames();$('#intro').classList.remove('hide')}
 function summary(){const s=liveGet();const O=s.orders,paid=O.filter(o=>!/pickup/i.test(o.paid));const tot=paid.reduce((a,o)=>a+o.total,0),tips=paid.reduce((a,o)=>a+(o.tip||0),0);const app=O.filter(o=>o.src==='app').length;
@@ -267,7 +307,7 @@ function summary(){const s=liveGet();const O=s.orders,paid=O.filter(o=>!/pickup/
  const rr=rndS(42);let slots=0;for(let t=420;t<=1012;t+=8){if(rr()<.25)continue;rr();slots++}
  $('#sum').innerHTML=`<div class="box"><h1>🏁 That's a full day</h1><p>Everything below happened in one system, with no phone calls to the grill, no paper tee sheet and no double entry at close.</p>
  <div class="stats"><div class="st"><b>${Math.round(slots*3.4)}</b><span>rounds on the tee sheet</span></div><div class="st"><b>${O.length}</b><span>grill orders · ${app} in the app</span></div><div class="st"><b>${wait} min</b><span>average order to ready</span></div>
- <div class="st"><b>${money(tips)}</b><span>tips for the grill staff</span></div><div class="st"><b>${T.filter(k=>k.kind==='pace').length} · ${T.filter(k=>k.kind==='issue').length}</b><span>ranger jobs · course issues logged</span></div><div class="st"><b>30 min</b><span>lightning delay, every screen alerted</span></div></div>
+ <div class="st"><b>${money(tips)}</b><span>tips for the grill staff</span></div><div class="st"><b>${T.filter(k=>k.kind==='pace').length} · ${T.filter(k=>k.kind==='issue').length}</b><span>ranger jobs · course issues logged</span></div><div class="st"><b>${s.lessons.filter(l=>l.me).length} · ${s.gift.length} · ${s.reviews.posted}</b><span>lesson booked · gift card sold · Google review</span></div></div>
  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn big" onclick="$('#sum').classList.add('hide');focus('admin')">Explore the screens</button><button class="btn ghost" onclick="restart()">↺ Run the day again</button><a class="btn ghost" style="text-decoration:none" href="index.html">Back to Start Here</a></div></div>`;
  $('#sum').classList.remove('hide')}
 /* ---------- build UI ---------- */

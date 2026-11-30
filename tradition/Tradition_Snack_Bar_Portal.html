@@ -93,6 +93,19 @@ main{padding:16px 18px}
 .tipb{border:2px solid var(--line);background:#fff;border-radius:16px;padding:18px 10px;display:flex;flex-direction:column;align-items:center;gap:4px}.tipb b{font-size:24px}.tipb span{color:var(--mut);font-size:15px}.tipb:hover{border-color:var(--m)}
 .rdr{font-size:70px;animation:pl2 1s infinite}@keyframes pl2{50%{transform:scale(1.12)}}
 @media(max-width:900px){.cols,.pos{grid-template-columns:1fr}.tabs{overflow:auto}.top{flex-wrap:wrap}}
+
+html:has(body.kdsOn),body.kdsOn{background:#14110f}body.kdsOn{min-height:100vh}body.kdsOn main{padding:14px}
+.kg{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;align-items:start}
+.kt{background:#fbf8f2;border-radius:12px;overflow:hidden;color:#141110}
+.kt .kh{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#1f7a3a;color:#fff;font-weight:800}
+.kt.w .kh{background:#b7791f}.kt.l .kh{background:#b42318}
+.kt .kh b{font-size:26px}.kt .kh span{margin-left:auto;font-variant-numeric:tabular-nums}
+.kt ul{list-style:none;margin:0;padding:8px 12px}.kt li{font-size:20px;font-weight:700;padding:6px 0;border-bottom:1px dashed #d8d2c6;cursor:pointer}
+.kt li small{display:block;font-size:15px;font-weight:600;color:#b42318}.kt li.x{text-decoration:line-through;opacity:.4}
+.kt .kf{display:grid;grid-template-columns:1fr auto;gap:6px;padding:8px 12px 12px}
+.kt .kf button{border:0;border-radius:10px;padding:12px;font-weight:800;font-size:17px;background:#141110;color:#fff}.kt .kf .pr{background:#e7e3dc;color:#141110}
+#ptk{display:none}
+@media print{body>*{display:none!important}#ptk{display:block!important;font:14px/1.4 ui-monospace,Menlo,monospace;width:72mm;color:#000}#ptk h1{font-size:34px;margin:0}#ptk hr{border:0;border-top:1px dashed #000}}
 </style></head><body>
 <div class="top">
  <div><div class="t serif">Pub &amp; Grill</div><div class="s">The Tradition Golf Club</div></div>
@@ -111,12 +124,13 @@ main{padding:16px 18px}
 
 <div class="ov" id="ov"><div class="dlg" id="dlg"></div></div>
 <div class="toast" id="toast"></div>
+<div id="ptk"></div>
 
 <script>
 /* ===== Shared live data: Rewards app <-> Snack Bar portal <-> Admin Board <-> Clubhouse screen =====
    Demo: all four files share one browser storage, so open them in the same browser and they update each other.
    In production this is the Tradition by TAZ server; the screens subscribe to it the same way. */
-const LIVE_KEY='trad_live_v1';
+const LIVE_KEY='trad_live_v2';
 const MENU=[
  ['Specials','turn','⛳','Turn special',7.5,'Hot dog, chips & a fountain drink',['Ketchup','Mustard','Onions','Slaw']],
  ['Specials','bkc','☕','Breakfast combo',7,'Bacon or sausage egg & cheese with coffee',['Bacon','Sausage','Biscuit','Bagel']],
@@ -171,10 +185,10 @@ function seedLive(){
   O(109,'app','Carol S.',[['blt',1,['Wheat','Toasted']],['coffee',1,['Cream']]],'App · points + card','cooking',3),
   O(110,'counter','9:40 group',[['bb',2,['Well done']]],'Pay at pickup','new',1,'At the turn')];
  const tips={104:2,105:1.5,107:4,109:2};o.forEach(x=>{x.tip=tips[x.no]||0;x.total=Math.round((x.items.reduce((a,i)=>a+i.p*i.q,0)*(1+TAX)+x.tip)*100)/100});
- return {v:1,nextNo:111,orders:o,out:[],status:{course:'open',cart:'fairways',range:'open',bays:6,lightning:false,ltAt:0},log:[{t:n-12*m,x:'Marshal sent to hole 5 (7:32 group, +20 min)'},{t:n-25*m,x:'Frost delay lifted · first tee 8:00'}],
+ const S0={v:1,nextNo:111,orders:o,out:[],status:{course:'open',cart:'fairways',range:'open',bays:6,lightning:false,ltAt:0},log:[{t:n-12*m,x:'Marshal sent to hole 5 (7:32 group, +20 min)'},{t:n-25*m,x:'Frost delay lifted · first tee 8:00'}],
   me:{name:'Xander H.',phone:'(704) 555-0142',pts:2140,tier:'Green',card:'Visa ••4242'}};
-}
-function liveGet(){try{const s=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');if(s&&s.orders){LIVE_MEM=s;return s}}catch(e){}
+ seedExtras(S0);return S0}
+function liveGet(){try{const s=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');if(s&&s.orders){if(!s.staff)seedExtras(s);LIVE_MEM=s;return s}}catch(e){}
  if(!LIVE_MEM){LIVE_MEM=seedLive();try{localStorage.setItem(LIVE_KEY,JSON.stringify(LIVE_MEM))}catch(e){}}return LIVE_MEM}
 function liveSet(s){s.v=(s.v||0)+1;LIVE_MEM=s;try{localStorage.setItem(LIVE_KEY,JSON.stringify(s))}catch(e){}try{LIVE_BC&&LIVE_BC.postMessage(s.v)}catch(e){}}
 function onLive(fn){let last=liveGet().v;const chk=()=>{const s=liveGet();if(s.v!==last){last=s.v;const c=document.getElementById('clock');if(c)c.textContent=hm(NOW());fn(s)}};
@@ -202,13 +216,36 @@ function addTask(task){const s=liveGet();s.tasks=s.tasks||[];task.id=NOW()+Math.
 function doneTask(id,note){const s=liveGet();const k=(s.tasks||[]).find(x=>x.id===id);if(!k)return;k.st='done';k.doneAt=NOW();k.note=note;s.log.unshift({t:NOW(),x:`Ranger: ${k.title} · ${note||'done'}`});liveSet(s)}
 function logIt(x){const s=liveGet();s.log.unshift({t:NOW(),x});s.log=s.log.slice(0,60);liveSet(s)}
 
+/* ===== Add-on modules: staff, carts, lessons, waitlist, gift cards, pricing, leagues/outings, reviews (all sample data) ===== */
+function seedExtras(s){const n=Date.now(),h=3600000;
+ s.staff=[['s1','Maria G.','Pro shop','6:30 AM – 2:30 PM',3.4],['s2','Tom B.','Pro shop','10:00 AM – 6:30 PM',0],['s3','Denise W.','Grill','6:30 AM – 2:30 PM',3.3],['s4','Jamal K.','Grill','10:30 AM – 5:00 PM',0],['s5','Al R.','Starter','6:45 AM – 1:00 PM',3.1],['s6','Pat S.','Ranger','8:00 AM – 4:00 PM',1.9],['s7','Kyle M.','Cart barn','6:30 AM – 3:00 PM',3.4],['s8','Ruth A.','Grill','2:00 PM – 6:30 PM',0]]
+  .map(([id,nm,role,sched,ago])=>({id,n:nm,role,sched,in:ago?n-ago*h:null,out:null}));
+ s.cartSvc={7:'Brake squeal · reported Sat',29:'Won\'t hold charge'};
+ s.lessonSlots=[['l1','Today 2:00 PM','30-minute lesson',60],['l2','Today 3:30 PM','30-minute lesson',60],['l3','Tomorrow 10:00 AM','Toptracer swing session',75],['l4','Thu 9:00 AM','Club fitting · driver',50],['l5','Sat 8:30 AM','Junior clinic (ages 8–14)',25]].map(([id,when,type,price])=>({id,when,type,price}));
+ s.lessons=[{slot:'l0',when:'Today 11:00 AM',type:'30-minute lesson',who:'Carol S.',price:60,paid:true},{slot:'l0b',when:'Tomorrow 9:00 AM',type:'Club fitting · irons',who:'Bob W.',price:50,paid:true}];
+ s.waitlist=[{id:'w1',name:'Ray T.',n:4,want:'Sat 7:30–9:30 AM',st:'waiting'},{id:'w2',name:'Gary H.',n:2,want:'Sat 8:00–10:00 AM',st:'waiting'},{id:'w3',name:'Sue K.',n:3,want:'Sun 9:00–11:00 AM',st:'waiting'}];
+ s.gift=[{t:n-26*h,who:'Linda M.',what:'$50 gift card',amt:50,to:'her son-in-law'},{t:n-20*h,who:'Dave L.',what:'5-round pack (Mon–Thu)',amt:265,to:'self'},{t:n-5*h,who:'Online guest',what:'$100 gift card',amt:100,to:'Dad'}];
+ s.pricing=[{id:'p1',n:'Slow weekday afternoons',d:'Mon–Thu, 1–3 PM, when the hour is under half full',adj:-15,on:true},{id:'p2',n:'Rain in the forecast',d:'Next-day times when rain chance is over 60%',adj:-20,on:false},{id:'p3',n:'Last-minute fill',d:'Unsold times inside 2 hours',adj:-10,on:true},{id:'p4',n:'Weekend prime time',d:'Sat–Sun 7–10 AM stays at full posted rate',adj:0,on:true}];
+ s.events=[{id:'e1',kind:'League',n:'Tuesday Seniors League',when:'Tuesdays 8:00 AM',cap:40,in:34,food:''},{id:'e2',kind:'League',n:'Thursday Night Toptracer League',when:'Thursdays 6:00 PM',cap:30,in:22,food:''},{id:'e3',kind:'Outing',n:'Charity Classic (sample)',when:'Sat Dec 12 · 9:00 AM shotgun',cap:72,in:64,food:'Burger buffet for 72 · turn drinks',sent:false}];
+ s.reviews={sent:41,posted:9,list:[{who:'Ken K.',stars:5,txt:'Course in great shape with fast greens.',when:'Real Google review · 12/8/25',pub:true}],priv:[{who:'Sample golfer',stars:2,txt:'Waited 20 minutes for a burger at the turn.',t:n-30*h,done:false}]};
+ s.members={range:18};s.ltAuto=true;s.me.scores=[{d:'Nov 22',sc:88},{d:'Nov 15',sc:91}];s.me.pack=0;s.me.range=false}
+function ensureExtras(){const s=liveGet();if(!s.staff){seedExtras(s);liveSet(s)}return s}
+function hrsOf(p){return p.in?Math.max(0,((p.out||NOW())-p.in)/3600000):0}
+function clockT(id){const s=liveGet();const p=s.staff.find(x=>x.id===id);if(!p)return;if(!p.in||p.out){p.in=NOW();p.out=null;s.log.unshift({t:NOW(),x:`${p.n} clocked in · ${p.role}`})}else{p.out=NOW();s.log.unshift({t:NOW(),x:`${p.n} clocked out · ${hrsOf(p).toFixed(1)} hrs`})}liveSet(s)}
+function grillTips(s){return s.orders.filter(o=>!/pickup/i.test(o.paid)).reduce((a,o)=>a+(o.tip||0),0)}
+function tipSplit(s){const G=s.staff.filter(p=>p.role==='Grill'&&p.in);const tot=G.reduce((a,p)=>a+hrsOf(p),0)||1;const tips=grillTips(s);return G.map(p=>({p,h:hrsOf(p),amt:tips*hrsOf(p)/tot}))}
+function cartService(no,note){const s=liveGet();s.cartSvc=s.cartSvc||{};if(note)s.cartSvc[no]=note;else delete s.cartSvc[no];s.log.unshift({t:NOW(),x:note?`Cart ${no} pulled for service · ${note}`:`Cart ${no} back in the fleet`});liveSet(s)}
+function fleet(){const out={};groupsNow().forEach(g=>out[g.cart]=g);const svc=liveGet().cartSvc||{};
+ return Array.from({length:50},(_,i)=>{const no=i+1,g=out[no];let batt=100-((no*37)%48);if(g)batt=Math.max(9,batt-g.hole*3);return{no,g,batt,note:svc[no],st:svc[no]?'service':g?'out':batt<35?'charging':'barn'}})}
+function csvDown(name,rows){try{const b=new Blob([rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click()}catch(e){}}
+
 const $=s=>document.querySelector(s);
 const V={tab:'orders',cat:'Specials',cart:[],pay:'Card',pick:'Bar',name:''};
 let S=liveGet();let SEEN=new Set(S.orders.map(o=>o.no));let FLASH=new Set();
 function toast(t,ms){const e=$('#toast');e.innerHTML=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',ms||2600)}
 function chime(){try{const a=new (window.AudioContext||window.webkitAudioContext)();[880,1320].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.15,a.currentTime+i*.18);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+i*.18+.3);o.start(a.currentTime+i*.18);o.stop(a.currentTime+i*.18+.32)})}catch(e){}}
 function tabs(){const act=S.orders.filter(o=>o.status!=='done').length;
- $('#tabs').innerHTML=[['orders','Orders',act],['pos','New order'],['board','Pickup board'],['menu','Menu & sold out'],['shift','Shift & tips']].map(([k,l,b])=>`<button class="${V.tab===k?'on':''}" onclick="go('${k}')">${l}${b?`<span class="badge">${b}</span>`:''}</button>`).join('')}
+ $('#tabs').innerHTML=[['orders','Orders',act],['pos','New order'],['kds','Kitchen screen'],['board','Pickup board'],['menu','Menu & sold out'],['shift','Shift & tips']].map(([k,l,b])=>`<button class="${V.tab===k?'on':''}" onclick="go('${k}')">${l}${b?`<span class="badge">${b}</span>`:''}</button>`).join('')}
 function go(k){if(k==='board'){showBoard(true);return}V.tab=k;render()}
 function srcTag(o){const t=o.src==='app'?['app','📱 App']:o.pickup==='At the turn'?['turn','⛳ Turn']:['counter','Counter'];return`<span class="src ${t[0]}">${t[1]}</span>`}
 function ticket(o){const age=agoMin(o.t);const alc=o.items.some(i=>MI(i.k)?.alc);const paid=!/pickup/i.test(o.paid);
@@ -277,14 +314,24 @@ function vShift(){const L=S.orders.filter(o=>!/pickup/i.test(o.paid));const by={
  const k=(l,v,s)=>`<div class="tk" style="text-align:center"><div style="color:var(--mut);font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">${l}</div><div class="no" style="font-size:36px">${v}</div><div style="color:var(--mut);font-size:14px">${s||''}</div></div>`;
  return`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">${k('Collected',money(tot),L.length+' paid orders · incl. tips')}${k('Tips',money(tips),'to split at close')}${k('App orders',S.orders.filter(o=>o.src==='app').length,'paid in the app')}${k('Still to collect',open.length,money(open.reduce((a,o)=>a+o.total,0)))}</div>
  <div class="tk"><h3 style="margin:0 0 8px">By tender</h3><table style="width:100%;border-collapse:collapse;font-size:17px"><tr style="color:var(--mut);text-align:left"><th>Tender</th><th>Orders</th><th style="text-align:right">Sales</th><th style="text-align:right">Tips</th></tr>${Object.entries(by).map(([n,v])=>`<tr style="border-top:1px solid var(--line)"><td style="padding:8px 0">${n}</td><td>${v.n}</td><td style="text-align:right">${money(v.s)}</td><td style="text-align:right">${money(v.t)}</td></tr>`).join('')}</table>
- <button class="act" style="margin-top:12px" onclick="toast('Demo: shift report printed and sent to the back office End of Day')">Print shift report & close drawer</button></div>`}
+ <button class="act" style="margin-top:12px" onclick="toast('Demo: shift report printed and sent to the back office End of Day')">Print shift report & close drawer</button></div>
+ <div class="tk"><h3 style="margin:0 0 8px">Time clock &amp; tip split · grill staff</h3>${S.staff.filter(p=>p.role==='Grill').map(p=>{const sh=tipSplit(S).find(x=>x.p.id===p.id);return`<div class="mrow"><div style="flex:1"><b>${p.n}</b><div style="color:var(--mut);font-size:14px">${p.sched} · ${p.in&&!p.out?'in since '+hm(p.in):p.out?'out at '+hm(p.out):'not clocked in'} · ${hrsOf(p).toFixed(1)} hrs</div></div><b style="color:var(--ok)">${sh?money(sh.amt)+' tips':''}</b><button class="act ${p.in&&!p.out?'gr':'ok'}" style="width:auto;padding:10px 16px;font-size:15px" onclick="clockT('${p.id}');S=liveGet();render()">${p.in&&!p.out?'Clock out':'Clock in'}</button></div>`}).join('')}<div style="color:var(--mut);font-size:14px">Tips are pooled and split by hours worked (the club can change the rule). Hours go to payroll from the Admin Board.</div></div>`}
+
+/* ===== Kitchen screen (for a wall-mounted screen at the grill) + ticket printer ===== */
+const KX={};
+function vKds(){const L=S.orders.filter(o=>o.status==='new'||o.status==='cooking').sort((a,b)=>a.t-b.t);
+ return `<div style="display:flex;align-items:center;gap:12px;color:#f6f2ea;margin-bottom:12px"><b style="font-size:20px">Kitchen · ${L.length} open ticket${L.length===1?'':'s'}</b><span style="color:#b9b0a4">Oldest first. Tap an item when it's plated. Green under 6 min, yellow 6–10, red over 10.</span></div>
+ <div class="kg">${L.map(o=>{const a=agoMin(o.t);return`<div class="kt ${a>=10?'l':a>=6?'w':''}"><div class="kh"><b>#${o.no}</b>${o.src==='app'?'📱':''} ${o.pickup==='At the turn'?'⛳ TURN':'BAR'}<span>${a} min</span></div>
+ <ul>${o.items.map((i,x)=>`<li class="${KX[o.no+'_'+x]?'x':''}" onclick="KX['${o.no}_${x}']=!KX['${o.no}_${x}'];render()">${i.q}× ${esc(i.n)}${i.mods.length?`<small>${i.mods.map(esc).join(' · ')}</small>`:''}</li>`).join('')}</ul>
+ <div class="kf"><button onclick="adv(${o.no},'${o.status==='new'?'cooking':'ready'}')">${o.status==='new'?'Start':'Done · call number'}</button><button class="pr" onclick="printTk(${o.no})">🖨</button></div></div>`}).join('')||'<div style="color:#b9b0a4;font-size:20px">All caught up.</div>'}</div>`}
+function printTk(no){const o=S.orders.find(x=>x.no===no);$('#ptk').innerHTML=`<h1>#${o.no}</h1><div>${o.pickup==='At the turn'?'** AT THE TURN **':'PICK UP AT BAR'} · ${hm(o.t)}</div><div>${esc(o.name)}${o.src==='app'?' (APP)':''}</div><hr>${o.items.map(i=>`<div><b>${i.q} x ${esc(i.n)}</b>${i.mods.map(m=>'<br>&nbsp;&nbsp;- '+esc(m)).join('')}</div>`).join('')}<hr><div>${/pickup/i.test(o.paid)?'COLLECT '+money(o.total):'PAID · '+esc(o.paid)}</div>`;toast('Ticket #'+no+' sent to the kitchen printer');try{if(window.self===window.top)window.print()}catch(e){}}
 function vMenu(){return`<p style="color:var(--mut);margin-top:0">Turn an item off when you run out. It greys out on this register and in the Rewards app right away.</p>${MENU.map(m=>`<div class="mrow"><span style="font-size:26px">${m.e}</span><div style="flex:1"><b>${esc(m.n)}</b><div style="color:var(--mut);font-size:14px">${m.cat} · ${money(m.p)}${m.alc?' · 21+':''}</div></div><span style="font-weight:700;color:${isOut(S,m.k)?'var(--bad)':'var(--ok)'}">${isOut(S,m.k)?'Sold out':'Available'}</span><button class="sw ${isOut(S,m.k)?'off':''}" onclick="t86('${m.k}')"></button></div>`).join('')}`}
 function t86(k){const s=liveGet();s.out=s.out||[];s.out=s.out.includes(k)?s.out.filter(x=>x!==k):[...s.out,k];liveSet(s);S=s;render()}
 function showBoard(on){$('#board').classList.toggle('on',on);board()}
 function board(){const nm=o=>o.src==='app'?esc(o.name.split(' ')[0]):'';
  $('#bPrep').innerHTML=S.orders.filter(o=>o.status==='new'||o.status==='cooking').sort((a,b)=>a.no-b.no).map(o=>`<div class="num">${o.no}${o.src==='app'?'<span class="ph">📱</span>':''}</div>`).join('');
  $('#bReady').innerHTML=S.orders.filter(o=>o.status==='ready').sort((a,b)=>a.no-b.no).map(o=>`<div class="num">${o.no}${o.src==='app'?'<span class="ph">📱</span>':''}${nm(o)?`<span class="nm">${nm(o)}</span>`:''}</div>`).join('')||'<div style="color:#8a847d;font-size:22px">Numbers appear here when food is ready</div>'}
-function render(){tabs();$('#main').innerHTML=V.tab==='orders'?vOrders():V.tab==='pos'?vPos():V.tab==='shift'?vShift():vMenu();board()}
+function render(){tabs();$('#main').innerHTML=V.tab==='orders'?vOrders():V.tab==='pos'?vPos():V.tab==='shift'?vShift():V.tab==='kds'?vKds():vMenu();document.body.classList.toggle('kdsOn',V.tab==='kds');board()}
 onLive(s=>{S=s;const fresh=S.orders.filter(o=>!SEEN.has(o.no));fresh.forEach(o=>{SEEN.add(o.no);if(o.src==='app'){FLASH.add(o.no);chime();toast(`📱 New app order #${o.no} · ${esc(o.name)} · paid ${money(o.total)}`,4000);setTimeout(()=>{FLASH.delete(o.no)},4000)}});if(!document.querySelector('#ov.on'))render();else board()});
 setInterval(()=>{$('#clock').textContent=hm(NOW());if(V.tab==='orders'&&!document.querySelector('#ov.on'))render()},30000);$('#clock').textContent=hm(NOW());
 if(new URLSearchParams(location.search).get('view')==='board')showBoard(true);

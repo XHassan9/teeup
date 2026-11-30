@@ -64,6 +64,10 @@ button{font:inherit;cursor:pointer}
 .st.on{color:var(--ink)}.st.on i{background:var(--ok)}
 .rw{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
 .rw .c{margin-left:auto;font-weight:800;color:var(--g);font-size:15px;text-align:right}
+.sec2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);font-weight:800;margin:18px 2px 8px}
+.hgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.hc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;text-align:center}.hc small{color:var(--mut);font-size:12px;display:block}.hc b{font-size:22px;display:block}.hc .pm{display:flex;justify-content:space-between}.hc .pm button{border:0;background:#eee9e0;border-radius:8px;width:34px;height:30px;font-weight:800;font-size:18px}
+.stars button{border:0;background:none;font-size:44px;padding:0 2px;color:#d8d2c6}.stars button.on{color:var(--gold)}
+.back{border:0;background:none;color:var(--m);font-weight:800;padding:0;margin-bottom:10px}
 .toast{position:absolute;left:16px;right:16px;top:16px;background:var(--g);color:#fff;border-radius:14px;padding:14px;font-weight:700;z-index:9;display:none}
 .bc{height:54px;background:repeating-linear-gradient(90deg,#fff 0 3px,transparent 3px 5px,#fff 5px 6px,transparent 6px 9px);border-radius:6px;margin-top:12px;opacity:.9}
 </style></head><body>
@@ -85,7 +89,7 @@ button{font:inherit;cursor:pointer}
 /* ===== Shared live data: Rewards app <-> Snack Bar portal <-> Admin Board <-> Clubhouse screen =====
    Demo: all four files share one browser storage, so open them in the same browser and they update each other.
    In production this is the Tradition by TAZ server; the screens subscribe to it the same way. */
-const LIVE_KEY='trad_live_v1';
+const LIVE_KEY='trad_live_v2';
 const MENU=[
  ['Specials','turn','⛳','Turn special',7.5,'Hot dog, chips & a fountain drink',['Ketchup','Mustard','Onions','Slaw']],
  ['Specials','bkc','☕','Breakfast combo',7,'Bacon or sausage egg & cheese with coffee',['Bacon','Sausage','Biscuit','Bagel']],
@@ -140,10 +144,10 @@ function seedLive(){
   O(109,'app','Carol S.',[['blt',1,['Wheat','Toasted']],['coffee',1,['Cream']]],'App · points + card','cooking',3),
   O(110,'counter','9:40 group',[['bb',2,['Well done']]],'Pay at pickup','new',1,'At the turn')];
  const tips={104:2,105:1.5,107:4,109:2};o.forEach(x=>{x.tip=tips[x.no]||0;x.total=Math.round((x.items.reduce((a,i)=>a+i.p*i.q,0)*(1+TAX)+x.tip)*100)/100});
- return {v:1,nextNo:111,orders:o,out:[],status:{course:'open',cart:'fairways',range:'open',bays:6,lightning:false,ltAt:0},log:[{t:n-12*m,x:'Marshal sent to hole 5 (7:32 group, +20 min)'},{t:n-25*m,x:'Frost delay lifted · first tee 8:00'}],
+ const S0={v:1,nextNo:111,orders:o,out:[],status:{course:'open',cart:'fairways',range:'open',bays:6,lightning:false,ltAt:0},log:[{t:n-12*m,x:'Marshal sent to hole 5 (7:32 group, +20 min)'},{t:n-25*m,x:'Frost delay lifted · first tee 8:00'}],
   me:{name:'Xander H.',phone:'(704) 555-0142',pts:2140,tier:'Green',card:'Visa ••4242'}};
-}
-function liveGet(){try{const s=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');if(s&&s.orders){LIVE_MEM=s;return s}}catch(e){}
+ seedExtras(S0);return S0}
+function liveGet(){try{const s=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');if(s&&s.orders){if(!s.staff)seedExtras(s);LIVE_MEM=s;return s}}catch(e){}
  if(!LIVE_MEM){LIVE_MEM=seedLive();try{localStorage.setItem(LIVE_KEY,JSON.stringify(LIVE_MEM))}catch(e){}}return LIVE_MEM}
 function liveSet(s){s.v=(s.v||0)+1;LIVE_MEM=s;try{localStorage.setItem(LIVE_KEY,JSON.stringify(s))}catch(e){}try{LIVE_BC&&LIVE_BC.postMessage(s.v)}catch(e){}}
 function onLive(fn){let last=liveGet().v;const chk=()=>{const s=liveGet();if(s.v!==last){last=s.v;const c=document.getElementById('clock');if(c)c.textContent=hm(NOW());fn(s)}};
@@ -171,6 +175,29 @@ function addTask(task){const s=liveGet();s.tasks=s.tasks||[];task.id=NOW()+Math.
 function doneTask(id,note){const s=liveGet();const k=(s.tasks||[]).find(x=>x.id===id);if(!k)return;k.st='done';k.doneAt=NOW();k.note=note;s.log.unshift({t:NOW(),x:`Ranger: ${k.title} · ${note||'done'}`});liveSet(s)}
 function logIt(x){const s=liveGet();s.log.unshift({t:NOW(),x});s.log=s.log.slice(0,60);liveSet(s)}
 
+/* ===== Add-on modules: staff, carts, lessons, waitlist, gift cards, pricing, leagues/outings, reviews (all sample data) ===== */
+function seedExtras(s){const n=Date.now(),h=3600000;
+ s.staff=[['s1','Maria G.','Pro shop','6:30 AM – 2:30 PM',3.4],['s2','Tom B.','Pro shop','10:00 AM – 6:30 PM',0],['s3','Denise W.','Grill','6:30 AM – 2:30 PM',3.3],['s4','Jamal K.','Grill','10:30 AM – 5:00 PM',0],['s5','Al R.','Starter','6:45 AM – 1:00 PM',3.1],['s6','Pat S.','Ranger','8:00 AM – 4:00 PM',1.9],['s7','Kyle M.','Cart barn','6:30 AM – 3:00 PM',3.4],['s8','Ruth A.','Grill','2:00 PM – 6:30 PM',0]]
+  .map(([id,nm,role,sched,ago])=>({id,n:nm,role,sched,in:ago?n-ago*h:null,out:null}));
+ s.cartSvc={7:'Brake squeal · reported Sat',29:'Won\'t hold charge'};
+ s.lessonSlots=[['l1','Today 2:00 PM','30-minute lesson',60],['l2','Today 3:30 PM','30-minute lesson',60],['l3','Tomorrow 10:00 AM','Toptracer swing session',75],['l4','Thu 9:00 AM','Club fitting · driver',50],['l5','Sat 8:30 AM','Junior clinic (ages 8–14)',25]].map(([id,when,type,price])=>({id,when,type,price}));
+ s.lessons=[{slot:'l0',when:'Today 11:00 AM',type:'30-minute lesson',who:'Carol S.',price:60,paid:true},{slot:'l0b',when:'Tomorrow 9:00 AM',type:'Club fitting · irons',who:'Bob W.',price:50,paid:true}];
+ s.waitlist=[{id:'w1',name:'Ray T.',n:4,want:'Sat 7:30–9:30 AM',st:'waiting'},{id:'w2',name:'Gary H.',n:2,want:'Sat 8:00–10:00 AM',st:'waiting'},{id:'w3',name:'Sue K.',n:3,want:'Sun 9:00–11:00 AM',st:'waiting'}];
+ s.gift=[{t:n-26*h,who:'Linda M.',what:'$50 gift card',amt:50,to:'her son-in-law'},{t:n-20*h,who:'Dave L.',what:'5-round pack (Mon–Thu)',amt:265,to:'self'},{t:n-5*h,who:'Online guest',what:'$100 gift card',amt:100,to:'Dad'}];
+ s.pricing=[{id:'p1',n:'Slow weekday afternoons',d:'Mon–Thu, 1–3 PM, when the hour is under half full',adj:-15,on:true},{id:'p2',n:'Rain in the forecast',d:'Next-day times when rain chance is over 60%',adj:-20,on:false},{id:'p3',n:'Last-minute fill',d:'Unsold times inside 2 hours',adj:-10,on:true},{id:'p4',n:'Weekend prime time',d:'Sat–Sun 7–10 AM stays at full posted rate',adj:0,on:true}];
+ s.events=[{id:'e1',kind:'League',n:'Tuesday Seniors League',when:'Tuesdays 8:00 AM',cap:40,in:34,food:''},{id:'e2',kind:'League',n:'Thursday Night Toptracer League',when:'Thursdays 6:00 PM',cap:30,in:22,food:''},{id:'e3',kind:'Outing',n:'Charity Classic (sample)',when:'Sat Dec 12 · 9:00 AM shotgun',cap:72,in:64,food:'Burger buffet for 72 · turn drinks',sent:false}];
+ s.reviews={sent:41,posted:9,list:[{who:'Ken K.',stars:5,txt:'Course in great shape with fast greens.',when:'Real Google review · 12/8/25',pub:true}],priv:[{who:'Sample golfer',stars:2,txt:'Waited 20 minutes for a burger at the turn.',t:n-30*h,done:false}]};
+ s.members={range:18};s.ltAuto=true;s.me.scores=[{d:'Nov 22',sc:88},{d:'Nov 15',sc:91}];s.me.pack=0;s.me.range=false}
+function ensureExtras(){const s=liveGet();if(!s.staff){seedExtras(s);liveSet(s)}return s}
+function hrsOf(p){return p.in?Math.max(0,((p.out||NOW())-p.in)/3600000):0}
+function clockT(id){const s=liveGet();const p=s.staff.find(x=>x.id===id);if(!p)return;if(!p.in||p.out){p.in=NOW();p.out=null;s.log.unshift({t:NOW(),x:`${p.n} clocked in · ${p.role}`})}else{p.out=NOW();s.log.unshift({t:NOW(),x:`${p.n} clocked out · ${hrsOf(p).toFixed(1)} hrs`})}liveSet(s)}
+function grillTips(s){return s.orders.filter(o=>!/pickup/i.test(o.paid)).reduce((a,o)=>a+(o.tip||0),0)}
+function tipSplit(s){const G=s.staff.filter(p=>p.role==='Grill'&&p.in);const tot=G.reduce((a,p)=>a+hrsOf(p),0)||1;const tips=grillTips(s);return G.map(p=>({p,h:hrsOf(p),amt:tips*hrsOf(p)/tot}))}
+function cartService(no,note){const s=liveGet();s.cartSvc=s.cartSvc||{};if(note)s.cartSvc[no]=note;else delete s.cartSvc[no];s.log.unshift({t:NOW(),x:note?`Cart ${no} pulled for service · ${note}`:`Cart ${no} back in the fleet`});liveSet(s)}
+function fleet(){const out={};groupsNow().forEach(g=>out[g.cart]=g);const svc=liveGet().cartSvc||{};
+ return Array.from({length:50},(_,i)=>{const no=i+1,g=out[no];let batt=100-((no*37)%48);if(g)batt=Math.max(9,batt-g.hole*3);return{no,g,batt,note:svc[no],st:svc[no]?'service':g?'out':batt<35?'charging':'barn'}})}
+function csvDown(name,rows){try{const b=new Blob([rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click()}catch(e){}}
+
 const $=s=>document.querySelector(s);
 const A={tab:'home',cat:'Specials',cart:[],pick:'Bar',tip:18,usePts:false,mine:[]};
 try{A.mine=JSON.parse(localStorage.getItem('trad_app_mine')||'[]')}catch(e){}
@@ -193,7 +220,12 @@ function vHome(){const p=S.me.pts,t=tierOf(p),nx=TIERS[TIERS.indexOf(t)+1];head(
  <div class="tile"><span class="e">⛳</span><b>Today 1:12 PM</b><span>Foursome · 18 holes with cart</span></div>
  <div class="tile"><span class="e">${st.lightning?'⚡':'🌤️'}</span><b>${st.lightning?'Course closed':'Course open'}</b><span>${st.lightning?'Lightning in the area':st.cart==='cpo'?'Cart path only':'Carts on fairways'}</span></div>
  <button class="tile" onclick="go('rewards')"><span class="e">🎁</span><b>Rewards</b><span>$5 grill credit at 100 pts</span></button>
- <div class="tile"><span class="e">🎯</span><b>Toptracer</b><span>${st.range==='open'?(st.bays||6)+' bays open now':'Range closed'}</span></div></div>`}
+ <button class="tile" onclick="go('range')"><span class="e">🎯</span><b>Toptracer</b><span>${st.range==='open'?(st.bays||6)+' bays open now':'Range closed'}${S.me.range?' · Member':''}</span></button></div>
+ <div class="sec2">More at The Tradition</div><div class="tiles" style="margin-top:0">
+ <button class="tile" onclick="go('score')"><span class="e">📝</span><b>Scorecard</b><span>Keep score, post your handicap</span></button>
+ <button class="tile" onclick="go('lessons')"><span class="e">🏌️</span><b>Lessons</b><span>Book time with the pro</span></button>
+ <button class="tile" onclick="go('gift')"><span class="e">🎁</span><b>Gift cards</b><span>And round packs${S.me.pack?' · '+S.me.pack+' rounds left':''}</span></button>
+ <button class="tile" onclick="go('wait')"><span class="e">⏱️</span><b>Waitlist</b><span>${(S.waitlist||[]).some(w=>w.me&&w.st==='offered')?'<b style="color:var(--m)">A time opened!</b>':'Get a text when a time opens'}</span></button></div>`}
 function vOrder(){head('Order food','Pub & Grill');const cats=[...new Set(MENU.map(m=>m.cat))];
  return`<div class="cats">${cats.map(c=>`<button class="${A.cat===c?'on':''}" onclick="A.cat='${c}';render()">${c}</button>`).join('')}</div>
  ${MENU.filter(m=>m.cat===A.cat).map(m=>{const o=isOut(S,m.k);return`<button class="item ${o?'out':''}" ${o?'':`onclick="itemSh('${m.k}')"`}><span class="e">${m.e}</span><div><div class="n">${esc(m.n)}</div>${m.d?`<small>${esc(m.d)}</small>`:''}</div><span class="p">${o?'Sold out':money(m.p)}</span></button>`}).join('')}`}
@@ -232,10 +264,39 @@ function vTrack(){head('My orders','Pub & Grill');const mine=A.mine.map(n=>S.ord
 function vRewards(){head('Rewards','Tradition Rewards');const p=S.me.pts;const R=[[100,'🍔','$5 grill credit'],[160,'🎯','Small range bucket'],[250,'🎯','1 hour Toptracer bay (off-peak)'],[350,'🧢','Tradition hat or towel'],[600,'⛳','9 holes with cart, Mon–Thu'],[1000,'⛳','18 holes with cart, Mon–Thu']];
  return`<div class="card" style="text-align:center"><div style="color:var(--mut)">You have</div><div style="font:800 40px Inter;color:var(--g)">${p.toLocaleString()} pts</div><div style="color:var(--mut);font-size:14px">Earn 1 point per $1 on golf, grill, shop and range</div></div>
  ${R.map(([c,e,n])=>`<div class="rw"><span style="font-size:28px">${e}</span><b>${n}</b><div class="c">${c} pts<br>${p>=c?`<button onclick="toast('Demo: show this at the counter to redeem')" style="border:0;background:var(--g);color:#fff;border-radius:8px;padding:4px 10px;font-weight:700;font-size:13px">Redeem</button>`:`<span style="color:var(--mut);font-weight:600">${c-p} to go</span>`}</div></div>`).join('')}`}
-function render(){S=liveGet();nav();$('#scr').innerHTML=A.tab==='home'?vHome():A.tab==='order'?vOrder():A.tab==='cart'?vCart():A.tab==='track'?vTrack():vRewards();
+
+/* ===== Add-ons: scorecard + handicap, review prompt, lessons, gift cards, waitlist, range pass ===== */
+const PAR=PAR18;A.sc=A.sc||PAR.map((p,i)=>i<9?p+[1,0,1,2,0,1,0,1,1][i]:null);A.stars=0;
+const bk=`<button class="back" onclick="go('home')">← Home</button>`;
+function vScore(){head('Scorecard','White tees · 6,121 yds');const done=A.sc.filter(x=>x!=null);const tot=done.reduce((a,b)=>a+b,0);const par=A.sc.reduce((a,x,i)=>a+(x!=null?PAR[i]:0),0);
+ return bk+`<div class="card" style="text-align:center"><div style="color:var(--mut)">Thru ${done.length} holes</div><div style="font:800 44px Inter">${tot} <span style="font-size:20px;color:var(--mut)">(${tot-par>0?'+':''}${tot-par||'E'})</span></div></div>
+ <div class="hgrid">${PAR.map((p,i)=>`<div class="hc"><small>Hole ${i+1} · par ${p}</small><b>${A.sc[i]??'–'}</b><div class="pm"><button onclick="A.sc[${i}]=Math.max(1,(A.sc[${i}]??${p})-1);render()">−</button><button onclick="A.sc[${i}]=(A.sc[${i}]??${p-1})+1;render()">+</button></div></div>`).join('')}</div>
+ <button class="btn" style="margin-top:12px" onclick="A.sc=A.sc.map((x,i)=>x??PAR[i]+(i%3===0?1:0));render()">Fill in the back nine (demo)</button>
+ <button class="btn dk" style="margin-top:8px" ${done.length===18?'':'disabled style="opacity:.4;margin-top:8px"'} onclick="postScore()">Finish round &amp; post score</button>
+ <div class="card" style="margin-top:12px"><h3>Recent rounds</h3>${S.me.scores.map(r=>`<div class="row"><span>${r.d}</span><b>${r.sc}</b></div>`).join('')}<div style="color:var(--mut);font-size:13px">Scores post to your handicap record (GHIN) once the club's connection is approved.</div></div>`}
+function postScore(){const tot=A.sc.reduce((a,b)=>a+b,0);const s=liveGet();s.me.scores.unshift({d:'Today',sc:tot});s.me.pts+=25;s.log.unshift({t:NOW(),x:`${s.me.name} posted an ${tot} · score sent to handicap record`});liveSet(s);toast('Score posted · +25 bonus points');A.tab='rate';render()}
+function vRate(){head('How was your round?','Thanks for playing The Tradition');
+ return `<div class="card" style="text-align:center"><div class="stars">${[1,2,3,4,5].map(n=>`<button class="${A.stars>=n?'on':''}" onclick="A.stars=${n};render()">★</button>`).join('')}</div>
+ ${!A.stars?'<div style="color:var(--mut)">Tap a star</div>':A.stars>=4?`<p><b>Glad you enjoyed it.</b> Would you share that on Google? It helps other golfers find us.</p><button class="btn" onclick="sendRate(true)">Post a Google review</button><button class="btn ln" style="margin-top:8px" onclick="sendRate(false,1)">No thanks</button>`:`<p><b>Sorry it wasn't right.</b> Tell us what happened. This goes straight to the pro shop, not online.</p><textarea id="fb" style="width:100%;font:inherit;border:1px solid var(--line);border-radius:12px;padding:10px;min-height:80px" placeholder="What could we do better?"></textarea><button class="btn" style="margin-top:8px" onclick="sendRate(false)">Send to the pro shop</button>`}</div>`}
+function sendRate(pub,skip){const s=liveGet();if(pub){s.reviews.posted++;s.reviews.list.push({who:s.me.name,stars:A.stars,txt:'Great day out. Ordered lunch from the 7th tee and it was ready at the turn.',when:'Sample review · today',pub:true});s.log.unshift({t:NOW(),x:`${s.me.name} left a ${A.stars}-star Google review`})}else if(!skip){s.reviews.priv.unshift({who:s.me.name,stars:A.stars,txt:($('#fb')?.value||'').trim()||'No comment left',t:NOW(),done:false});s.log.unshift({t:NOW(),x:`Private feedback from ${s.me.name} (${A.stars} stars)`})}s.reviews.sent++;liveSet(s);toast(pub?'Thank you! Opening Google (demo)':skip?'Thanks for playing!':'Sent. The pro shop will follow up.');A.stars=0;go('home')}
+function vLessons(){head('Lessons & fittings','With the golf professional');const mine=S.lessons.filter(l=>l.me);
+ return bk+(mine.length?`<div class="card"><h3>Your bookings</h3>${mine.map(l=>`<div class="row"><span><b>${l.when}</b><br>${l.type}</span><span style="color:var(--ok)">Paid ✓</span></div>`).join('')}</div>`:'')+
+ S.lessonSlots.map(sl=>{const tk=S.lessons.some(l=>l.slot===sl.id);return`<button class="item ${tk?'out':''}" ${tk?'':`onclick="bookL('${sl.id}')"`}><span class="e">${/fitting/i.test(sl.type)?'🔧':/Junior/.test(sl.type)?'🧒':/Toptracer/.test(sl.type)?'🎯':'🏌️'}</span><div><div class="n">${sl.type}</div><small>${sl.when}</small></div><span class="p">${tk?'Booked':money(sl.price)}</span></button>`}).join('')+`<div style="color:var(--mut);font-size:13px">Sample times and prices. The pro sets the real ones.</div>`}
+function bookL(id){const sl=S.lessonSlots.find(x=>x.id===id);$('#sh').innerHTML=`<h2 class="serif" style="margin:0 0 4px">${sl.type}</h2><div style="color:var(--mut);margin-bottom:14px">${sl.when} · ${money(sl.price)} · ${S.me.card}</div><button class="btn dk" onclick="const s=liveGet();s.lessons.push({slot:'${id}',when:'${sl.when}',type:'${sl.type}',who:s.me.name,price:${sl.price},paid:true,me:true});s.me.pts+=${sl.price};s.log.unshift({t:NOW(),x:s.me.name+' booked: ${sl.type} · ${sl.when}'});liveSet(s);closeSh();toast('Booked and paid');render()">Book &amp; pay ${money(sl.price)}</button><button class="btn ln" style="margin-top:8px" onclick="closeSh()">Cancel</button>`;$('#sheet').classList.add('on')}
+function vGift(){head('Gift cards & round packs','A good gift for a golfer');const P=[['$25 gift card',25,'🎁'],['$50 gift card',50,'🎁'],['$100 gift card',100,'🎁'],['5-round pack (Mon–Thu, with cart)',265,'⛳']];
+ return bk+`<div class="card"><h3>Who is it for?</h3><input id="gto" placeholder="Name or email (leave blank for yourself)" style="width:100%;font:inherit;border:1px solid var(--line);border-radius:12px;padding:12px"></div>`+P.map(([n,a,e])=>`<button class="item" onclick="buyG('${n}',${a})"><span class="e">${e}</span><div><div class="n">${n}</div><small>${a===265?'Save $30 vs. paying each round':'Good for golf, the grill, the range and the shop'}</small></div><span class="p">${money(a)}</span></button>`).join('')+`<div style="color:var(--mut);font-size:13px">Sent by email right away with a code. Sample products and prices.</div>`}
+function buyG(n,a){const to=($('#gto')?.value||'').trim()||'self';const s=liveGet();s.gift.push({t:NOW(),who:s.me.name,what:n,amt:a,to});if(/pack/.test(n)&&to==='self')s.me.pack=(s.me.pack||0)+5;s.me.pts+=a;s.log.unshift({t:NOW(),x:`${n} sold in the app · ${money(a)}`});liveSet(s);toast(`Paid ${money(a)} · ${to==='self'?'added to your account':'emailed to '+esc(to)}`);go('home')}
+function vWait(){head('Waitlist','Get a text when a time opens');const mine=(S.waitlist||[]).filter(w=>w.me);const O=['Sat 7:30–9:30 AM','Sat 9:30–11:30 AM','Sun 7:30–9:30 AM','Sun 9:30–11:30 AM'];
+ return bk+mine.map(w=>`<div class="card" style="${w.st==='offered'?'border:2px solid var(--m)':''}"><b>${w.want} · ${w.n} players</b><br>${w.st==='waiting'?'<span style="color:var(--mut)">On the list. We\'ll text you the moment a time opens.</span>':w.st==='offered'?`<b style="color:var(--m)">${w.slot} just opened!</b> Held for you for 15 minutes.<button class="btn" style="margin-top:10px" onclick="const s=liveGet();const x=s.waitlist.find(q=>q.id==='${w.id}');x.st='booked';s.log.unshift({t:NOW(),x:'Waitlist: '+s.me.name+' booked ${w.slot}'});liveSet(s);toast('Booked! See you ${w.slot}');render()">Book it</button>`:`<span style="color:var(--ok)">Booked: ${w.slot} ✓</span>`}</div>`).join('')+
+ `<div class="card"><h3>Weekend mornings are full. Join the list:</h3>${O.map(o=>`<button class="opt" onclick="const s=liveGet();s.waitlist.push({id:'w'+NOW(),name:s.me.name,n:4,want:'${o}',st:'waiting',me:true});s.log.unshift({t:NOW(),x:s.me.name+' joined the waitlist · ${o}'});liveSet(s);toast('Added to the waitlist');render()"><span style="font-size:24px">⏱️</span><div><b>${o}</b><small>Foursome</small></div></button>`).join('')}</div>`}
+function vRange(){head('Toptracer Range','15 covered bays');const st=S.status;
+ return bk+`<div class="card" style="text-align:center"><div style="font:800 40px Inter;color:var(--g)">${st.range==='open'&&!st.lightning?(st.bays||6):0}</div><div>bays open right now</div></div>
+ <div class="rc" style="background:linear-gradient(140deg,#5e0f10,#a3262a)"><div class="tier">Range Pass${S.me.range?' · Active':''}</div><div class="pts" style="font-size:30px">Unlimited bay time</div><div style="opacity:.9">Off-peak hours, any day. Bring a guest on Mondays. Earn double Rewards points on the range.</div></div>
+ ${S.me.range?'<div class="card" style="margin-top:12px;color:var(--ok);font-weight:700">✓ You\'re a Range Pass member. Show this screen at the range.</div>':`<button class="btn dk" style="margin-top:12px" onclick="const s=liveGet();s.me.range=true;s.members.range++;s.log.unshift({t:NOW(),x:s.me.name+' joined the Range Pass'});liveSet(s);toast('Welcome to the Range Pass');render()">Join · $59 a month (sample price)</button>`}`}
+function render(){S=liveGet();nav();$('#scr').innerHTML=A.tab==='home'?vHome():A.tab==='order'?vOrder():A.tab==='cart'?vCart():A.tab==='track'?vTrack():A.tab==='score'?vScore():A.tab==='rate'?vRate():A.tab==='lessons'?vLessons():A.tab==='gift'?vGift():A.tab==='wait'?vWait():A.tab==='range'?vRange():vRewards();
  const n=A.cart.reduce((a,i)=>a+i.q,0);const cb=$('#cartbar');cb.style.display=(A.tab==='order'&&n)?'flex':'none';cb.innerHTML=`<span>View order · ${n} item${n>1?'s':''}</span><span>${money(sub())}</span>`}
 let LAST={};A.mine.forEach(n=>{const o=S.orders.find(x=>x.no===n);if(o)LAST[n]=o.status});
-onLive(s=>{S=s;A.mine.forEach(n=>{const o=s.orders.find(x=>x.no===n);if(!o)return;if(LAST[n]!==o.status&&o.status==='ready')toast(`🔔 Order #${n} is ready${o.pickup==='At the turn'?' at the turn':' · pick up at the bar'}`);LAST[n]=o.status});if(!$('#sheet').classList.contains('on'))render()});
+onLive(s=>{S=s;A.mine.forEach(n=>{const o=s.orders.find(x=>x.no===n);if(!o)return;if(LAST[n]!==o.status&&o.status==='ready')toast(`🔔 Order #${n} is ready${o.pickup==='At the turn'?' at the turn':' · pick up at the bar'}`);LAST[n]=o.status});(s.waitlist||[]).forEach(w=>{if(w.me&&w.st==='offered'&&!LAST['w'+w.id]){LAST['w'+w.id]=1;toast('⏱️ A tee time opened: '+w.slot+'. Tap Waitlist to book it.')}});if(!$('#sheet').classList.contains('on'))render()});
 render();
 </script>
 </body></html>

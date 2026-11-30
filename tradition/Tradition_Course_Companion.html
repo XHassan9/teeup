@@ -200,7 +200,7 @@ function courseSVG(o){o=o||{};const b=o.box||[-20,-20,GW+40,GH+40],k=b[2]/GW;let
   const p=h[h.length-1];if(on)s+=`<line x1="${p[0]}" y1="${p[1]}" x2="${p[0]}" y2="${p[1]-26*Math.max(k,.3)}" stroke="#fff" stroke-width="${2*Math.max(k,.3)}"/><path d="M${p[0]} ${p[1]-26*Math.max(k,.3)}l${13*Math.max(k,.3)} ${5*Math.max(k,.3)}l-${13*Math.max(k,.3)} ${5*Math.max(k,.3)}z" fill="#e5484d"/>`});
  const tr=o.trail||[];if(tr.length>1)s+=`<path d="${pth(tr.map(t=>[t.x,t.y]))}" fill="none" stroke="#ffd166" stroke-width="${3*Math.max(k,.3)}" stroke-linejoin="round" opacity=".9"/>`;
  tr.forEach((t,i)=>{const big=t.k!=='move',r=(big?7:3.5)*Math.max(k,.3);s+=`<circle cx="${t.x}" cy="${t.y}" r="${r}" fill="${big?HCOL(t.h):'#ffd166'}" stroke="#14110f" stroke-width="${1.2*Math.max(k,.3)}"/>`});
- (o.dots||[]).forEach(d=>{const r=10*Math.max(k,.35);s+=`<circle cx="${d.x}" cy="${d.y}" r="${r}" fill="${d.c}" stroke="#fff" stroke-width="${2*Math.max(k,.35)}"/>${d.l?`<text x="${d.x}" y="${d.y-r-4*Math.max(k,.35)}" fill="#fff" font-size="${13*Math.max(k,.35)}" font-weight="800" text-anchor="middle" font-family="Inter,sans-serif" paint-order="stroke" stroke="#14110f" stroke-width="${3*Math.max(k,.35)}">${d.l}</text>`:''}`});
+ (o.dots||[]).forEach(d=>{const r=10*Math.max(k,.35);s+=`<circle cx="${d.x}" cy="${d.y}" r="${r}" fill="${d.c}" stroke="#fff" stroke-width="${2*Math.max(k,.35)}"/>${d.l?`<text x="${d.x}" y="${d.y-r-4*Math.max(k,.35)}" fill="#fff" font-size="${13*Math.max(k,.35)}" font-weight="800" text-anchor="middle" font-family="Inter,sans-serif" paint-order="stroke" stroke="#14110f" stroke-width="${3*Math.max(k,.35)}">${esc(d.l)}</text>`:''}`});
  if(o.me){const r=9*Math.max(k,.3);s+=`<circle cx="${o.me[0]}" cy="${o.me[1]}" r="${r*2.4}" fill="#2563eb" opacity=".25"/><circle cx="${o.me[0]}" cy="${o.me[1]}" r="${r}" fill="#2563eb" stroke="#fff" stroke-width="${2.5*Math.max(k,.3)}"/>`}
  return s+'</svg>'}
 // ---- backend: private Supabase when configured, public relay for demos ----
@@ -208,11 +208,12 @@ const TAZ_CFG={sbUrl:'https://luxnuxwievwnjlmdresn.supabase.co',sbKey:'sb_publis
 const SB_ON=!!(TAZ_CFG.sbUrl&&TAZ_CFG.sbKey)&&!/[?&]relay/.test(location.search);
 const TR_RELAY='https://ntfy.sh/',TR_TOPIC='tradition-taz-tracer-v1-k8w2p'+(/[?&]test/.test(location.search)?'-test':'');
 const KMAP={open:'open',move:'move',mark:'mark',chk:'chk',round:'round'};
-function toRow(o){return{device:String(o.id).slice(0,16),golfer:(o.n||'').slice(0,20)||null,cart:(o.c||'').slice(0,4)||null,hole:o.h==null?null:o.h,x:o.x==null?null:Math.round(o.x),y:o.y==null?null:Math.round(o.y),kind:KMAP[o.k]||'mark',acc:o.a==null?null:Math.min(500,Math.round(o.a)),rf:o.rf==null?null:Math.round(o.rf),t:new Date(o.t).toISOString()}}
-function fromRow(r){return{id:r.device,n:r.golfer||'',c:r.cart||'',h:r.hole,x:r.x,y:r.y,k:r.kind,a:r.acc,rf:r.rf,t:Date.parse(r.t),sid:r.id}}
+function toRow(o){return{device:String(o.id).replace(/[^a-z0-9]/g,'').slice(0,16),golfer:String(o.n||'').replace(/[^A-Za-z0-9 .'-]/g,'').slice(0,20)||null,cart:String(o.c||'').replace(/[^A-Za-z0-9]/g,'').slice(0,4)||null,hole:o.h==null?null:o.h,x:o.x==null?null:Math.round(o.x),y:o.y==null?null:Math.round(o.y),kind:KMAP[o.k]||'mark',acc:o.a==null?null:Math.min(500,Math.round(o.a)),rf:o.rf==null?null:Math.round(o.rf),t:new Date(o.t).toISOString()}}
+const clean=(v,n)=>String(v||'').replace(/[^A-Za-z0-9 .'-]/g,'').slice(0,n);
+function fromRow(r){return{id:clean(r.device,16),n:clean(r.golfer,20),c:clean(r.cart,4),h:r.hole,x:r.x,y:r.y,k:r.kind,a:r.acc,rf:r.rf,t:Date.parse(r.t),sid:r.id}}
 async function trPub(o){try{
  if(SB_ON){const r=await fetch(TAZ_CFG.sbUrl+'/rest/v1/pings',{method:'POST',headers:{apikey:TAZ_CFG.sbKey,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(toRow(o))});
-  return r.ok||r.status===400||r.status===401||r.status===403} // 400/401/403 = rejected row; drop it rather than retry forever
+  if(r.ok)return true;if(r.status===400||r.status===401||r.status===403)return 'reject';return false} // rejected rows are kept on the phone and flagged, never silently dropped
  const r=await fetch(TR_RELAY+TR_TOPIC,{method:'POST',body:JSON.stringify(o)});return r.ok}catch(e){return false}}
 function trSub(fn){if(SB_ON||!('EventSource' in window))return null;let es;const go=()=>{try{es=new EventSource(TR_RELAY+TR_TOPIC+'/sse?since=12h');es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event&&m.event!=='message')return;fn(JSON.parse(m.message||'{}'))}catch(x){}};es.onerror=()=>{if(es.readyState===2)setTimeout(go,5000)}}catch(e){}};go();return()=>es&&es.close()}
 // staff sign-in (Supabase Auth, email + password) and reads
@@ -223,8 +224,8 @@ async function sbAuth(body,grant){const r=await fetch(TAZ_CFG.sbUrl+'/auth/v1/to
 const sbLogin=(email,password)=>sbAuth({email,password},'password');
 function sbLogout(){localStorage.removeItem(SBA.k)}
 async function sbToken(){let s=sbSess();if(!s)return null;if(Date.now()>s.exp){try{s=await sbAuth({refresh_token:s.rt},'refresh_token')}catch(e){sbLogout();return null}}return s.at}
-async function sbPings(sinceISO,untilISO){const at=await sbToken();if(!at)throw new Error('signin');let out=[],from=0;
- for(;;){const q=`${TAZ_CFG.sbUrl}/rest/v1/pings?select=*&club=eq.tradition&t=gt.${encodeURIComponent(sinceISO)}${untilISO?'&t=lt.'+encodeURIComponent(untilISO):''}&order=t.asc`;
+async function sbPings(sinceISO,untilISO,afterId){const at=await sbToken();if(!at)throw new Error('signin');let out=[],from=0;
+ for(;;){const q=`${TAZ_CFG.sbUrl}/rest/v1/pings?select=*&club=eq.tradition&t=gt.${encodeURIComponent(sinceISO)}${untilISO?'&t=lt.'+encodeURIComponent(untilISO):''}${afterId?'&id=gt.'+afterId:''}&order=t.asc`;
   const r=await fetch(q,{headers:{apikey:TAZ_CFG.sbKey,Authorization:'Bearer '+at,Range:`${from}-${from+999}`}});if(r.status===401){sbLogout();throw new Error('signin')}if(!r.ok)throw new Error('read '+r.status);
   const rows=await r.json();out=out.concat(rows.map(fromRow));if(rows.length<1000)break;from+=1000}return out}
 
@@ -257,17 +258,19 @@ function logDot(k,rf){if(!ME.pos)return false;const p=ME.pos;if(!onCourse(p))ret
  const msg={v:1,id:C.id,n:C.name,c:C.cart,...d};C.q.push(msg);save();mirror(msg);flush();return true}
 function mirror(m){try{const s=liveGet();s.pings=s.pings||[];s.pings.push(m);if(s.pings.length>1500)s.pings.splice(0,s.pings.length-1500);liveSet(s)}catch(e){}}
 let FL=false;async function flush(){if(DEMO){C.q=[];save();return}if(FL||!C.q.length||!navigator.onLine)return;FL=true;
- while(C.q.length){const ok=await trPub(C.q[0]);if(!ok)break;C.q.shift();C.sent++;save()}FL=false;paintStat()}
+ while(C.q.length){const ok=await trPub(C.q[0]);if(!ok)break;const m=C.q.shift();if(ok==='reject'){C.dead=(C.dead||[]).concat([m]).slice(-200)}else C.sent++;save()}FL=false;paintStat()}
 window.addEventListener('online',flush);setInterval(flush,20000);
 
 // ---------- GPS ----------
 function onFix(lat,lon,accM){const p=ll2xy(lat,lon);ME.pos=p;ME.acc=accM*1.0936;ME.t=Date.now();ME.err='';
  if(!onCourse(p)){ME.err='off';paint();return}
- const auto=holeAt(p,C.hole);if(auto!==C.hole&&(auto===(C.hole+1)%18||lineD(p,G.H[C.hole])>140))C.hole=auto;
+ const h0=C.hole,nxt=(C.hole+1)%18;if(ydsU(p,pinOf(C.hole))<40)C.atGreen=true;
+ if((C.atGreen||lineD(p,G.H[C.hole])>140)&&ydsU(p,teeOf(nxt))<45||(C.atGreen&&ydsU(p,pinOf(C.hole))>60&&lineD(p,G.H[nxt])<lineD(p,G.H[C.hole]))){C.hole=nxt;C.atGreen=false}
+ else if(lineD(p,G.H[C.hole])>220){const t=G.H.findIndex(h=>ydsU(p,h[0])<35);if(t>=0&&t!==C.hole){C.hole=t;C.atGreen=false}}
  const last=C.trail[C.trail.length-1];
  if(ME.open){if(ME.acc<70){logDot('open');ME.open=false}}
  else if(ME.acc<50&&(!last||ydsU([last.x,last.y],p)>18||(nowT()-last.t>120000&&ydsU([last.x,last.y],p)>6)))logDot('move');
- paint()}
+ if(C.hole!==h0||!paintLive())paint()}
 function gpsStart(){if(DEMO)return;if(!('geolocation' in navigator)){ME.err='none';paint();return}
  if(ME.watch!=null)return;ME.watch=navigator.geolocation.watchPosition(p=>onFix(p.coords.latitude,p.coords.longitude,p.coords.accuracy),
   e=>{ME.err=e.code===1?'denied':'wait';paint()},{enableHighAccuracy:true,maximumAge:0,timeout:20000});lockScreen()}
@@ -293,10 +296,10 @@ function along(pts,f){let L=0;const seg=[];for(let i=1;i<pts.length;i++){const d
 
 // ---------- actions ----------
 function start(){const n=($('#nm')||{}).value||'',c=($('#ct')||{}).value||'';if(!n.trim()){toast('Add your first name');return}
- C.name=n.trim().slice(0,20);C.cart=c.trim().slice(0,4);C.started=true;C.startT=nowT();C.trail=[];C.hole=0;save();ME.open=true;
+ C.name=n.replace(/[^A-Za-z0-9 .'-]/g,'').trim().slice(0,20)||'Guest';C.cart=c.replace(/[^A-Za-z0-9]/g,'').slice(0,4);C.started=true;C.startT=nowT();C.trail=[];C.hole=0;save();ME.open=true;
  if(DEMO){ME.simT=new Date().setHours(9,12,0,0);ME.pos=teeOf(0);ME.acc=5;logDot('open')}else gpsStart();C.tab='yd';paint()}
 function setTee(i){C.tee=i;save();paint()}
-function hole(d){C.hole=(C.hole+d+18)%18;save();paint()}
+function hole(d){C.hole=(C.hole+d+18)%18;C.atGreen=false;save();paint()}
 function mark(){if(DEMO){simShot();toast('Shot logged');return}
  if(!ME.pos||Date.now()-ME.t>30000){ME.open=true;toast('Getting your spot…');return}
  if(logDot('mark'))toast('Shot logged on hole '+(C.hole+1));else toast('Step onto the course to log a shot');paint()}
@@ -316,7 +319,7 @@ function tab(t){C.tab=t;save();paint()}
 
 // ---------- screens ----------
 function paintStat(){const e=$('#stat');if(!e)return;const pts=C.trail.length,last=C.trail[pts-1];
- e.innerHTML=`${last?`Last dot <b>${clk(last.t)}</b> · `:''}<b>${pts}</b> dots saved${DEMO?' · demo':C.q.length?` · <span class="wn">${C.q.length} waiting for signal</span>`:' · <span class="ok">synced</span>'}${ME.acc&&!DEMO?` · GPS ±${Math.round(ME.acc)} yd`:''}`}
+ e.innerHTML=`${last?`Last dot <b>${clk(last.t)}</b> · `:''}<b>${pts}</b> dots saved${DEMO?' · demo':(C.dead&&C.dead.length)?` · <span class="bd">${C.dead.length} not sending (kept on this phone)</span>`:C.q.length?` · <span class="wn">${C.q.length} waiting for signal</span>`:' · <span class="ok">synced</span>'}${ME.acc&&!DEMO?` · GPS ±${Math.round(ME.acc)} yd`:''}`}
 function setup(){const T=TEES;return `<div class="pad">
  ${DEMO?`<div class="note demo"><b>Demo mode.</b> No GPS needed: "Mark my shot" moves a pretend golfer around the real course map.</div>`:''}
  <div class="card"><h2>Free GPS yardages</h2><div style="font-size:18px;line-height:1.45">Front, middle and back of every green, your shots traced on the map, and food ordering. <b>No download, no account.</b></div>
@@ -332,7 +335,7 @@ function yardage(){const h=C.hole,p=ME.pos,on=p&&onCourse(p);const T=TEES[C.tee]
   else if(ME.err==='off')msg=`<div class="note">You're not on the course yet. Yardages start at the first tee.</div>`;else if(!p)msg=`<div class="note">Finding you… stand still for a few seconds.</div>`}
  return `<div class="pad">${msg}
  <div class="holebar"><button onclick="hole(-1)" aria-label="Previous hole">‹</button><div class="hn"><div class="n">Hole ${h+1}</div><div class="p">Par ${PAR[h]} · ${T.y[h]} yds ${T.n} · HCP ${SI[h]}</div></div><button onclick="hole(1)" aria-label="Next hole">›</button></div>
- <div class="yd"><div><div class="v">${g?g.f:'–'}</div><div class="l">Front</div></div><div class="c"><div class="v">${g?g.m:'–'}</div><div class="l">Middle</div></div><div><div class="v">${g?g.b:'–'}</div><div class="l">Back</div></div></div>
+ <div class="yd"><div><div class="v" id="yf">${g?g.f:'–'}</div><div class="l">Front</div></div><div class="c"><div class="v" id="ym">${g?g.m:'–'}</div><div class="l">Middle</div></div><div><div class="v" id="yb">${g?g.b:'–'}</div><div class="l">Back</div></div></div>
  <div class="map" id="map">${courseSVG({box:holeBox(h),hole:h,trail:trH,me:on?p:null,labels:true})}</div>
 ${C.check?`<div class="card" style="margin-top:12px;border-color:#3fae5c"><h2>Field test · rangefinder check</h2><div style="font-size:15px;color:var(--mut);margin-bottom:8px">Shoot the flag or green center with a rangefinder from where you stand, type it here. We compare it to the app's middle number.</div><div class="row"><input class="f" id="rf" inputmode="numeric" placeholder="Rangefinder yds"><button class="big" style="padding:12px" onclick="rfSave()">Save</button></div></div>`:''}
  <div style="height:12px"></div><button class="big" onclick="mark()">${DEMO?'Mark my shot (simulate)':'Mark my shot'}</button>
@@ -357,7 +360,12 @@ function help(){return `<div class="pad"><div class="card"><h2>How the tracer wo
  <div class="card"><h2>Field test</h2><div class="tog ${C.check?'on':''}" onclick="checkMode(${!C.check})"><div class="sw"></div><div class="tx">Rangefinder check<small>Adds a box on the yardage screen to log a rangefinder reading next to the app's number.</small></div></div></div>
  <div class="card"><h2>Privacy</h2><div style="font-size:15px;color:var(--mut)">Location is only read while this page is open on your screen, only on the course, and only for your round. The pro shop sees your cart's last spot to help with pace of play and to send food or help. Your phone keeps your own copy; download or clear it any time.</div>
  <div style="height:12px"></div><button class="big ghost" onclick="if(confirm('Clear everything saved on this phone?')){localStorage.removeItem(CK);location.reload()}">Clear my data</button></div></div>`}
-function paint(){$('#chip').textContent=C.started?(C.cart?'Cart '+C.cart:C.name):(DEMO?'Demo':'GPS');
+function paintLive(){if(C.tab!=='yd'||!C.started||!$('#ym')||ME.err)return false;const h=C.hole,p=ME.pos;if(!p||!onCourse(p))return false;
+ const g=toGreen(h,p);$('#yf').textContent=g.f;$('#ym').textContent=g.m;$('#yb').textContent=g.b;
+ $('#map').innerHTML=courseSVG({box:holeBox(h),hole:h,trail:C.trail.filter(t=>t.h===h),me:p,labels:true});paintStat();return true}
+function paint(){const keep={};document.querySelectorAll('#view input').forEach(i=>{if(i.id)keep[i.id]=i.value});const fid=document.activeElement&&document.activeElement.id;
+ paint0();Object.keys(keep).forEach(k=>{const i=document.getElementById(k);if(i&&i.type!=='checkbox')i.value=keep[k]});if(fid){const f=document.getElementById(fid);if(f&&f.focus)f.focus()}}
+function paint0(){$('#chip').textContent=C.started?(C.cart?'Cart '+C.cart:C.name):(DEMO?'Demo':'GPS');
  const v=!C.started&&C.tab==='yd'?setup():C.tab==='rd'?round():C.tab==='fd'?food():C.tab==='hp'?help():yardage();$('#view').innerHTML=v;
  $('#nav').innerHTML=[['yd','⛳','Yardage'],['rd','〰','My round'],['fd','🍔','Order'],['hp','?','Help']].map(([k,i,l])=>`<button class="${C.tab===k?'on':''}" onclick="${k==='rd'?"C.view=''; ":''}tab('${k}')"><i>${i}</i>${l}</button>`).join('');paintStat()}
 paint();if(C.started){ME.open=true;if(DEMO){if(C.trail.length){const l=C.trail[C.trail.length-1];ME.pos=[l.x,l.y];ME.simT=l.t}}else gpsStart()}

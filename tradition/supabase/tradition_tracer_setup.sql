@@ -61,5 +61,5 @@ select cron.schedule('tradition-pings-cleanup', '15 3 * * *',
 -- 5. AFTER you create your staff login (Authentication > Users > Add user),
 --    run this line with your email to make yourself staff:
 -- insert into public.staff (user_id, name)
---   select id, 'Xander' from auth.users where email = 'xander@hassantranspo.com'
+--   select id, 'Your name' from auth.users where email = 'YOUR LOGIN EMAIL'
 --   on conflict (user_id) do nothing;

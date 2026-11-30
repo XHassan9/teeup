@@ -85,7 +85,7 @@ button{font:inherit;cursor:pointer}
 /* ===== Shared live data: Rewards app <-> Snack Bar portal <-> Admin Board <-> Clubhouse screen =====
    Demo: all four files share one browser storage, so open them in the same browser and they update each other.
    In production this is the Tradition by TAZ server; the screens subscribe to it the same way. */
-const LIVE_KEY='trad_live_v2';
+let LIVE_KEY='trad_live_v2'; // demo key; a signed-in staff screen switches to its own key
 const MENU=[
  ['Specials','turn','⛳','Turn special',7.5,'Hot dog, chips & a fountain drink',['Ketchup','Mustard','Onions','Slaw']],
  ['Specials','bkc','☕','Breakfast combo',7,'Bacon or sausage egg & cheese with coffee',['Bacon','Sausage','Biscuit','Bagel']],
@@ -148,7 +148,7 @@ function liveGet(){try{const s=JSON.parse(localStorage.getItem(LIVE_KEY)||'null'
 function liveSet(s){s.v=(s.v||0)+1;LIVE_MEM=s;try{localStorage.setItem(LIVE_KEY,JSON.stringify(s))}catch(e){}try{LIVE_BC&&LIVE_BC.postMessage(s.v)}catch(e){}}
 function onLive(fn){let last=liveGet().v;const chk=()=>{const s=liveGet();if(s.v!==last){last=s.v;const c=document.getElementById('clock');if(c)c.textContent=hm(NOW());fn(s)}};
  window.addEventListener('storage',e=>{if(e.key===LIVE_KEY)chk()});try{LIVE_BC=new BroadcastChannel('trad_live');LIVE_BC.onmessage=chk}catch(e){}setInterval(chk,2000)}
-function liveReset(){try{localStorage.removeItem(LIVE_KEY)}catch(e){}LIVE_MEM=null;const s=liveGet();liveSet(s);return s}
+function liveReset(){if(typeof LS!=='undefined'&&LS.on)return liveGet();try{localStorage.removeItem(LIVE_KEY)}catch(e){}LIVE_MEM=null;const s=liveGet();liveSet(s);return s}
 function addOrder(o){const s=liveGet();o.no=s.nextNo++;o.t=NOW();o.status='new';o.tip=o.tip||0;o.total=Math.round((o.items.reduce((a,i)=>a+i.p*i.q,0)*(1+TAX)+o.tip)*100)/100;s.orders.push(o);
  if(o.src==='app'&&o.mem){s.me.pts+=Math.round(o.items.filter(i=>!MI(i.k).alc).reduce((a,i)=>a+i.p*i.q,0))}
  s.log.unshift({t:NOW(),x:`Order #${o.no} placed${o.src==='app'?' in the app':''} · ${o.name} · ${money(o.total)}`});s.log=s.log.slice(0,40);liveSet(s);return o}
@@ -193,6 +193,67 @@ function cartService(no,note){const s=liveGet();s.cartSvc=s.cartSvc||{};if(note)
 function fleet(){const out={};groupsNow().forEach(g=>out[g.cart]=g);const svc=liveGet().cartSvc||{};
  return Array.from({length:50},(_,i)=>{const no=i+1,g=out[no];let batt=100-((no*37)%48);if(g)batt=Math.max(9,batt-g.hole*3);return{no,g,batt,note:svc[no],st:svc[no]?'service':g?'out':batt<35?'charging':'barn'}})}
 function csvDown(name,rows){try{const b=new Blob([rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click()}catch(e){}}
+
+/* ===== Live sync across devices (Tradition by TAZ server) =====
+   Without a staff sign-in every screen stays a local demo (one browser).
+   Signed in, the screen shares one live state through Supabase: orders, sold-out items,
+   course status, the time clock and the log. Works offline: changes wait on the device
+   and go up when the connection is back. */
+const LS={on:false,base:0,dirty:new Set(),snap:{},busy:false,off:false,role:null,err:'',timer:null};
+const LS_SKIP=new Set(['v','sim']);
+const ORANK={new:0,cooking:1,ready:2,done:3};
+function lsOK(){return typeof SB_ON!=='undefined'&&SB_ON&&typeof sbSess==='function'&&!!sbSess()&&!/[?&]demo/.test(location.search)}
+function lsKeys(s){const k={};Object.keys(s).forEach(x=>{if(!LS_SKIP.has(x))k[x]=JSON.stringify(s[x])});return k}
+function lsMerge(r,l){
+ const m=JSON.parse(JSON.stringify(r));
+ Object.keys(l).forEach(k=>{if(!LS_SKIP.has(k)&&LS.dirty.has(k))m[k]=JSON.parse(JSON.stringify(l[k]))});
+ /* orders: union, a step forward always wins, payment always sticks */
+ const R=r.orders||[],L=l.orders||[],key=o=>o.no+'|'+o.t,rb={};R.forEach(o=>rb[key(o)]=o);
+ const out=JSON.parse(JSON.stringify(R));const ob={};out.forEach(o=>ob[key(o)]=o);
+ let mx=Math.max(r.nextNo||0,l.nextNo||0,...R.map(o=>o.no+1),...L.map(o=>o.no+1));
+ L.forEach(o=>{const t=ob[key(o)];if(!t){const c=JSON.parse(JSON.stringify(o));if(out.some(x=>x.no===c.no))c.no=mx++;out.push(c);return}
+  if((ORANK[o.status]||0)>(ORANK[t.status]||0)){t.status=o.status;if(o.readyAt)t.readyAt=o.readyAt}
+  if(/pickup/i.test(t.paid)&&!/pickup/i.test(o.paid)){t.paid=o.paid;t.tip=o.tip;t.total=o.total}});
+ m.orders=out.sort((a,b)=>a.t-b.t);m.nextNo=mx;
+ /* staff time clock: the latest punch wins */
+ if(r.staff&&l.staff){const pt=p=>Math.max(p.in||0,p.out||0);m.staff=r.staff.map(p=>{const q=l.staff.find(x=>x.id===p.id);return q&&pt(q)>pt(p)?q:p})}
+ /* log: union */
+ const seen=new Set(),lg=[];[...(l.log||[]),...(r.log||[])].sort((a,b)=>b.t-a.t).forEach(e=>{const k=e.t+e.x;if(!seen.has(k)){seen.add(k);lg.push(e)}});m.log=lg.slice(0,60);
+ return m}
+async function lsReq(path,opt){const at=await sbToken();if(!at)throw new Error('signin');opt=opt||{};
+ const r=await fetch(TAZ_CFG.sbUrl+'/rest/v1/'+path,{...opt,headers:{apikey:TAZ_CFG.sbKey,Authorization:'Bearer '+at,'Content-Type':'application/json',...(opt.headers||{})}});
+ const t=await r.text();if(!r.ok){const e=new Error(t||('HTTP '+r.status));e.status=r.status;throw e}return t?JSON.parse(t):null}
+function lsApply(data,v){const cur=liveGet();data.v=(cur.v||0)+1;if(cur.sim)data.sim=cur.sim;LIVE_MEM=data;try{localStorage.setItem(LIVE_KEY,JSON.stringify(data))}catch(e){}LS.base=v;LS.snap=lsKeys(data);try{LIVE_BC&&LIVE_BC.postMessage(data.v)}catch(e){}}
+function lsMark(s){if(!LS.on)return;const k=lsKeys(s);Object.keys(k).forEach(x=>{if(k[x]!==LS.snap[x])LS.dirty.add(x)});clearTimeout(LS.timer);LS.timer=setTimeout(lsPush,250);lsBadge()}
+async function lsPush(){if(!LS.on||LS.busy||!LS.dirty.size)return;LS.busy=true;
+ try{for(let i=0;i<4;i++){
+  const rows=await lsReq('live_state?id=eq.tradition&select=v,data');const loc=liveGet();
+  if(!rows.length){await lsReq('live_state',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id:'tradition',v:1,data:loc})});LS.dirty.clear();lsApply(loc,1);break}
+  const r=rows[0];const m=lsMerge(r.data||{},loc);
+  const up=await lsReq('live_state?id=eq.tradition&v=eq.'+r.v,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({v:r.v+1,data:m})});
+  if(up&&up.length){LS.dirty.clear();lsApply(m,r.v+1);break}}
+  LS.off=false;LS.err=''}
+ catch(e){if(e.message==='signin'){LS.on=false;LS.err='Signed out'}else{LS.off=true;LS.err=e.status?('Server said '+e.status):'No connection'}}
+ LS.busy=false;lsBadge();if(LS.dirty.size&&LS.on)setTimeout(lsPush,LS.off?5000:400)}
+async function lsPull(){if(!LS.on||LS.busy)return;
+ try{const rows=await lsReq('live_state?id=eq.tradition&select=v');LS.off=false;
+  if(!rows.length){const c=JSON.parse(JSON.stringify(liveGet()));c.orders=[];c.nextNo=101;c.out=[];c.log=[{t:Date.now(),x:'Live system started'}];delete c.sim;
+   await lsReq('live_state',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id:'tradition',v:1,data:c})});lsApply(c,1);LS.dirty.clear();return}
+  if(rows[0].v!==LS.base){const d=await lsReq('live_state?id=eq.tradition&select=v,data');const r=d[0];
+   const m=LS.dirty.size?lsMerge(r.data,liveGet()):r.data;lsApply(m,r.v);if(LS.dirty.size)lsPush()}}
+ catch(e){if(e.message==='signin'){LS.on=false;LS.err='Signed out'}else LS.off=true}
+ lsBadge()}
+async function lsStart(){if(!lsOK())return false;
+ try{const me=await lsReq('staff?select=role,name');if(!me.length){LS.err='This login is not on the staff list yet';lsBadge();return false}LS.role=me[0].role||'admin'}
+ catch(e){LS.err=e.message==='signin'?'Please sign in again':'Could not reach the server';lsBadge();return false}
+ LIVE_KEY='trad_live_real';LIVE_MEM=null;LS.on=true;LS.snap=lsKeys(liveGet());await lsPull();
+ if(!LS.iv){LS.iv=setInterval(lsPull,3000);window.addEventListener('online',()=>{lsPull();lsPush()})}
+ lsBadge();return true}
+function lsBadge(){const e=document.getElementById('lsBadge');if(!e)return;
+ const st=!LS.on?['ls-demo','Demo · connect']:LS.off?['ls-off',LS.dirty.size?'Offline · saved':'Reconnecting']:['ls-live','Live'];
+ e.className='lsb '+st[0];e.textContent='● '+st[1];e.title=LS.err||''}
+/* every save goes up when signed in */
+const _liveSet=liveSet;liveSet=function(s){_liveSet(s);try{lsMark(s)}catch(e){}};
 
 const $=s=>document.querySelector(s);
 const SCREENS=[

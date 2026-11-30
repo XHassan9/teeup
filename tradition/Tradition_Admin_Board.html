@@ -76,12 +76,16 @@ main{display:grid;grid-template-columns:330px 1fr 380px;gap:12px;min-height:0}
 .smp{font-size:12px;color:var(--mut);margin-top:8px}
 @media(max-width:1100px){.x2{grid-template-columns:1fr}.x3{grid-template-columns:1fr 1fr}.fl{grid-template-columns:repeat(5,1fr)}}
 @media print{body{background:#fff;color:#000}header,.atabs,.noprint{display:none!important}.card{border:1px solid #999;background:#fff;color:#000}.card h2{color:#000}.tb td,.tb th{color:#000;border-color:#bbb}}
+.lsb{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06);color:#f6f2ea;border-radius:999px;padding:7px 12px;font:800 13px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}.lsb.ls-live{background:#1f7a3a;border-color:#1f7a3a}.lsb.ls-off{background:#b7791f;border-color:#b7791f}
+#roleBlock{position:fixed;inset:0;background:rgba(20,16,14,.92);color:#f6f2ea;display:none;place-items:center;z-index:99;text-align:center;padding:30px}#roleBlock.on{display:grid}#roleBlock button{margin-top:14px;font:800 16px Inter,sans-serif;padding:12px 18px;border-radius:12px;border:0;cursor:pointer}
+#lsTip{position:fixed;top:64px;right:18px;max-width:340px;background:#f6f2ea;color:#1f1b18;border-radius:12px;padding:12px 14px;font:600 14px/1.4 Inter,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);display:none;z-index:98}
 </style></head><body>
 <div class="app">
  <header>
   <div><div class="t serif">The Tradition Golf Club</div><div class="s">Admin board · management only</div></div>
   <div class="sp"></div>
   <div class="pill" id="pCourse"></div><div class="pill" id="pCart"></div><div class="pill" id="pRange"></div>
+  <button class="lsb ls-demo" id="lsBadge" onclick="lsInfo()">● Demo</button>
   <div class="clock" id="clock"></div>
  </header>
  <div class="atabs" id="atabs"></div>
@@ -123,7 +127,7 @@ main{display:grid;grid-template-columns:330px 1fr 380px;gap:12px;min-height:0}
 /* ===== Shared live data: Rewards app <-> Snack Bar portal <-> Admin Board <-> Clubhouse screen =====
    Demo: all four files share one browser storage, so open them in the same browser and they update each other.
    In production this is the Tradition by TAZ server; the screens subscribe to it the same way. */
-const LIVE_KEY='trad_live_v2';
+let LIVE_KEY='trad_live_v2'; // demo key; a signed-in staff screen switches to its own key
 const MENU=[
  ['Specials','turn','⛳','Turn special',7.5,'Hot dog, chips & a fountain drink',['Ketchup','Mustard','Onions','Slaw']],
  ['Specials','bkc','☕','Breakfast combo',7,'Bacon or sausage egg & cheese with coffee',['Bacon','Sausage','Biscuit','Bagel']],
@@ -186,7 +190,7 @@ function liveGet(){try{const s=JSON.parse(localStorage.getItem(LIVE_KEY)||'null'
 function liveSet(s){s.v=(s.v||0)+1;LIVE_MEM=s;try{localStorage.setItem(LIVE_KEY,JSON.stringify(s))}catch(e){}try{LIVE_BC&&LIVE_BC.postMessage(s.v)}catch(e){}}
 function onLive(fn){let last=liveGet().v;const chk=()=>{const s=liveGet();if(s.v!==last){last=s.v;const c=document.getElementById('clock');if(c)c.textContent=hm(NOW());fn(s)}};
  window.addEventListener('storage',e=>{if(e.key===LIVE_KEY)chk()});try{LIVE_BC=new BroadcastChannel('trad_live');LIVE_BC.onmessage=chk}catch(e){}setInterval(chk,2000)}
-function liveReset(){try{localStorage.removeItem(LIVE_KEY)}catch(e){}LIVE_MEM=null;const s=liveGet();liveSet(s);return s}
+function liveReset(){if(typeof LS!=='undefined'&&LS.on)return liveGet();try{localStorage.removeItem(LIVE_KEY)}catch(e){}LIVE_MEM=null;const s=liveGet();liveSet(s);return s}
 function addOrder(o){const s=liveGet();o.no=s.nextNo++;o.t=NOW();o.status='new';o.tip=o.tip||0;o.total=Math.round((o.items.reduce((a,i)=>a+i.p*i.q,0)*(1+TAX)+o.tip)*100)/100;s.orders.push(o);
  if(o.src==='app'&&o.mem){s.me.pts+=Math.round(o.items.filter(i=>!MI(i.k).alc).reduce((a,i)=>a+i.p*i.q,0))}
  s.log.unshift({t:NOW(),x:`Order #${o.no} placed${o.src==='app'?' in the app':''} · ${o.name} · ${money(o.total)}`});s.log=s.log.slice(0,40);liveSet(s);return o}
@@ -231,6 +235,67 @@ function cartService(no,note){const s=liveGet();s.cartSvc=s.cartSvc||{};if(note)
 function fleet(){const out={};groupsNow().forEach(g=>out[g.cart]=g);const svc=liveGet().cartSvc||{};
  return Array.from({length:50},(_,i)=>{const no=i+1,g=out[no];let batt=100-((no*37)%48);if(g)batt=Math.max(9,batt-g.hole*3);return{no,g,batt,note:svc[no],st:svc[no]?'service':g?'out':batt<35?'charging':'barn'}})}
 function csvDown(name,rows){try{const b=new Blob([rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click()}catch(e){}}
+
+/* ===== Live sync across devices (Tradition by TAZ server) =====
+   Without a staff sign-in every screen stays a local demo (one browser).
+   Signed in, the screen shares one live state through Supabase: orders, sold-out items,
+   course status, the time clock and the log. Works offline: changes wait on the device
+   and go up when the connection is back. */
+const LS={on:false,base:0,dirty:new Set(),snap:{},busy:false,off:false,role:null,err:'',timer:null};
+const LS_SKIP=new Set(['v','sim']);
+const ORANK={new:0,cooking:1,ready:2,done:3};
+function lsOK(){return typeof SB_ON!=='undefined'&&SB_ON&&typeof sbSess==='function'&&!!sbSess()&&!/[?&]demo/.test(location.search)}
+function lsKeys(s){const k={};Object.keys(s).forEach(x=>{if(!LS_SKIP.has(x))k[x]=JSON.stringify(s[x])});return k}
+function lsMerge(r,l){
+ const m=JSON.parse(JSON.stringify(r));
+ Object.keys(l).forEach(k=>{if(!LS_SKIP.has(k)&&LS.dirty.has(k))m[k]=JSON.parse(JSON.stringify(l[k]))});
+ /* orders: union, a step forward always wins, payment always sticks */
+ const R=r.orders||[],L=l.orders||[],key=o=>o.no+'|'+o.t,rb={};R.forEach(o=>rb[key(o)]=o);
+ const out=JSON.parse(JSON.stringify(R));const ob={};out.forEach(o=>ob[key(o)]=o);
+ let mx=Math.max(r.nextNo||0,l.nextNo||0,...R.map(o=>o.no+1),...L.map(o=>o.no+1));
+ L.forEach(o=>{const t=ob[key(o)];if(!t){const c=JSON.parse(JSON.stringify(o));if(out.some(x=>x.no===c.no))c.no=mx++;out.push(c);return}
+  if((ORANK[o.status]||0)>(ORANK[t.status]||0)){t.status=o.status;if(o.readyAt)t.readyAt=o.readyAt}
+  if(/pickup/i.test(t.paid)&&!/pickup/i.test(o.paid)){t.paid=o.paid;t.tip=o.tip;t.total=o.total}});
+ m.orders=out.sort((a,b)=>a.t-b.t);m.nextNo=mx;
+ /* staff time clock: the latest punch wins */
+ if(r.staff&&l.staff){const pt=p=>Math.max(p.in||0,p.out||0);m.staff=r.staff.map(p=>{const q=l.staff.find(x=>x.id===p.id);return q&&pt(q)>pt(p)?q:p})}
+ /* log: union */
+ const seen=new Set(),lg=[];[...(l.log||[]),...(r.log||[])].sort((a,b)=>b.t-a.t).forEach(e=>{const k=e.t+e.x;if(!seen.has(k)){seen.add(k);lg.push(e)}});m.log=lg.slice(0,60);
+ return m}
+async function lsReq(path,opt){const at=await sbToken();if(!at)throw new Error('signin');opt=opt||{};
+ const r=await fetch(TAZ_CFG.sbUrl+'/rest/v1/'+path,{...opt,headers:{apikey:TAZ_CFG.sbKey,Authorization:'Bearer '+at,'Content-Type':'application/json',...(opt.headers||{})}});
+ const t=await r.text();if(!r.ok){const e=new Error(t||('HTTP '+r.status));e.status=r.status;throw e}return t?JSON.parse(t):null}
+function lsApply(data,v){const cur=liveGet();data.v=(cur.v||0)+1;if(cur.sim)data.sim=cur.sim;LIVE_MEM=data;try{localStorage.setItem(LIVE_KEY,JSON.stringify(data))}catch(e){}LS.base=v;LS.snap=lsKeys(data);try{LIVE_BC&&LIVE_BC.postMessage(data.v)}catch(e){}}
+function lsMark(s){if(!LS.on)return;const k=lsKeys(s);Object.keys(k).forEach(x=>{if(k[x]!==LS.snap[x])LS.dirty.add(x)});clearTimeout(LS.timer);LS.timer=setTimeout(lsPush,250);lsBadge()}
+async function lsPush(){if(!LS.on||LS.busy||!LS.dirty.size)return;LS.busy=true;
+ try{for(let i=0;i<4;i++){
+  const rows=await lsReq('live_state?id=eq.tradition&select=v,data');const loc=liveGet();
+  if(!rows.length){await lsReq('live_state',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id:'tradition',v:1,data:loc})});LS.dirty.clear();lsApply(loc,1);break}
+  const r=rows[0];const m=lsMerge(r.data||{},loc);
+  const up=await lsReq('live_state?id=eq.tradition&v=eq.'+r.v,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({v:r.v+1,data:m})});
+  if(up&&up.length){LS.dirty.clear();lsApply(m,r.v+1);break}}
+  LS.off=false;LS.err=''}
+ catch(e){if(e.message==='signin'){LS.on=false;LS.err='Signed out'}else{LS.off=true;LS.err=e.status?('Server said '+e.status):'No connection'}}
+ LS.busy=false;lsBadge();if(LS.dirty.size&&LS.on)setTimeout(lsPush,LS.off?5000:400)}
+async function lsPull(){if(!LS.on||LS.busy)return;
+ try{const rows=await lsReq('live_state?id=eq.tradition&select=v');LS.off=false;
+  if(!rows.length){const c=JSON.parse(JSON.stringify(liveGet()));c.orders=[];c.nextNo=101;c.out=[];c.log=[{t:Date.now(),x:'Live system started'}];delete c.sim;
+   await lsReq('live_state',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id:'tradition',v:1,data:c})});lsApply(c,1);LS.dirty.clear();return}
+  if(rows[0].v!==LS.base){const d=await lsReq('live_state?id=eq.tradition&select=v,data');const r=d[0];
+   const m=LS.dirty.size?lsMerge(r.data,liveGet()):r.data;lsApply(m,r.v);if(LS.dirty.size)lsPush()}}
+ catch(e){if(e.message==='signin'){LS.on=false;LS.err='Signed out'}else LS.off=true}
+ lsBadge()}
+async function lsStart(){if(!lsOK())return false;
+ try{const me=await lsReq('staff?select=role,name');if(!me.length){LS.err='This login is not on the staff list yet';lsBadge();return false}LS.role=me[0].role||'admin'}
+ catch(e){LS.err=e.message==='signin'?'Please sign in again':'Could not reach the server';lsBadge();return false}
+ LIVE_KEY='trad_live_real';LIVE_MEM=null;LS.on=true;LS.snap=lsKeys(liveGet());await lsPull();
+ if(!LS.iv){LS.iv=setInterval(lsPull,3000);window.addEventListener('online',()=>{lsPull();lsPush()})}
+ lsBadge();return true}
+function lsBadge(){const e=document.getElementById('lsBadge');if(!e)return;
+ const st=!LS.on?['ls-demo','Demo · connect']:LS.off?['ls-off',LS.dirty.size?'Offline · saved':'Reconnecting']:['ls-live','Live'];
+ e.className='lsb '+st[0];e.textContent='● '+st[1];e.title=LS.err||''}
+/* every save goes up when signed in */
+const _liveSet=liveSet;liveSet=function(s){_liveSet(s);try{lsMark(s)}catch(e){}};
 
 const GEO="w:35,368 -2,-6 2,-16 -4,-5 -10,-1 -14,14 -4,6 8,15 4,4 10,-1 8,2 5,-3 0,-4 -3,-5 0,0;\nw:400,672 14,18 11,6 7,5 7,0 10,-2 4,-4 0,-11 6,-5 11,-2 17,4 3,-1 2,-3 1,-4 -3,-11 -8,-5 -10,-5 -12,-13 -11,-11 -8,-6 -6,-1 -4,0 -4,4 -6,5 -4,1 -7,-2 -10,4 -3,5 3,10 -1,9 1,15;\no:728,749 26,88 208,-36 335,-53 416,-78 1,3 21,-7 108,-20 -9,-28 -4,-28 -6,-93 -8,1 -292,19 -73,-91 -62,-81 165,-166 -91,-81 -168,95 -122,-129 -9,-3 -30,-8 -143,157 -49,15 -157,-60 -10,-2 -283,-59 -15,27 -3,-1 -14,26 182,35 -33,59 -182,-35 -75,134 178,67 -183,188 -135,-32 -22,21 -24,19 -45,28 -31,21 -21,10 379,199 104,-64 1,37 78,-47 97,-47;\nh:297,651 29,3 3,-14 -6,-1 0,-4 6,1 5,-23 -21,-3 -4,25 0,3 -10,-2 -2,15;\ng:508,799 6,1 5,-1 4,-1 3,-2 2,-5 -1,-3 -2,-4 -4,-3 -4,0 -3,1 -2,3 -6,10 2,4;\nH1:565,796 223,-103 124,-13;\ng:912,690 6,0 3,-1 4,-1 2,-3 0,-4 -1,-4 -4,-3 -4,-2 -4,-1 -4,-1 -4,1 -3,1 -3,4 -1,4 0,3 1,4 4,2 5,0 3,1;\nf:684,733 6,7 6,3 10,0 12,-5 3,-1 1,-5 4,-5 11,-2 9,-2 10,-3 19,-3 14,-2 11,-4 12,-5 11,-7 5,-6 4,-8 4,-9 1,-9 -1,-6 -3,-4 -4,-2 -10,-1 -15,1 -5,-1 -6,4 -3,4 -2,5 -4,2 -4,1 -3,-2 -3,-1 -5,0 -8,2 -7,4 -16,20 -5,7 -7,5 -11,4 -12,5 -9,5 -6,3 -3,4 -1,3 0,4;\nH2:822,782 245,-36 179,-35;\nw:1385,546 2,-11 -2,-17 1,-14 -1,-13 -4,-6 -5,-4 -7,0 -5,2 -3,2 -10,-1 -9,0 -8,2 -12,6 -6,5 -5,2 -3,1 -5,5 -6,3 -10,9 -8,7 -7,2 -5,8 -5,6 -5,2 -3,0 -4,0 -3,3 -6,3 -8,2 -7,4 -8,3 -3,2 -2,3 -17,10 -19,9 0,3 24,-9 33,-8 25,-7 30,-5 32,1 19,-2 24,-8 12,0 9,0;\nw:879,613 1,6 4,9 7,5 17,4 16,6 14,4 7,3 6,7 8,5 5,0 8,-4 9,-1 8,-4 7,-8 3,-5 1,-4 -1,-8 1,-5 1,-3 -1,-3 -3,-1 -11,0 -13,-2 -10,-3 -10,-3 -10,-1 -6,1 -10,5 -5,3 -8,0 -15,-4 -10,-3 -4,0 -6,4;\ng:1248,719 -8,-1 -5,-2 -4,-3 0,-3 2,-3 4,-1 4,-1 4,0 8,-2 3,1 3,2 1,3 -1,4 -2,3 -3,2 -6,1;\ng:550,747 -5,4 -3,2 -4,1 -4,0 -6,-2 -3,-5 0,-3 1,-4 5,-5 8,-5 4,-1 6,1 6,3 4,5 0,3 -5,4 -4,2;\nH3:1346,689 284,-38 97,-49 47,-56;\nH4:1684,525 -248,76 -159,8;\nH5:1256,661 -197,25;\nH6:1065,614 108,-52 145,-82 50,-14;\nH7:1276,398 -272,175;\nH8:1044,639 -141,-38;\nH9:885,470 -162,155 -180,116;\nH10:373,598 325,-184;\nH11:623,381 -209,-53;\nH12:426,259 283,77 133,49;\nH13:984,376 -28,-15 -133,-73 -161,-48;\nH14:707,191 254,82 217,53;\nH15:1262,300 -42,-131;\nH16:1458,136 -113,162 -17,117;\nH17:1251,375 -253,67 -60,95;\nH18:864,425 -391,271;\ng:402,618 5,5 4,2 7,0 3,-3 -1,-4 -3,-3 -3,-3 -1,-5 -1,-5 -5,-3 -4,-1 -5,2 -3,4 0,5 3,4 4,5;\nf:984,767 -11,0 -5,-1 -6,-9 -3,-9 3,-5 5,-3 33,-1 19,2 15,-1 11,-3 14,-5 84,-14 43,-9 18,2 4,4 1,9 -6,5 -27,5 -70,14 -54,9 -33,4 -21,3 -14,3;\nf:1512,681 -10,-1 -7,-4 -3,-5 0,-6 3,-5 4,-2 6,-1 19,1 32,0 16,-4 18,-5 18,-14 16,-7 17,-3 12,0 7,4 4,7 -4,8 -18,9 -43,17 -42,9 -27,2 -18,0;\nf:1708,625 -8,1 -9,-1 -7,-6 -2,-5 4,-5 16,-12 25,-22 11,-6 9,-1 9,7 4,8 -6,10 -27,23 -19,9;\ng:1777,554 -4,0 -5,-2 -6,-5 -2,-5 1,-6 5,-4 5,-1 7,0 7,3 4,5 0,6 -1,4 -5,3 -3,2 -3,0;\nf:1502,570 12,1 9,6 1,6 -12,7 -41,12 -45,10 -39,3 -50,5 -22,-1 -7,-4 -2,-4 0,-10 7,-6 7,-2 37,-2 20,-2 37,-4 51,-11 37,-4;\ng:1290,599 -7,-2 -8,-2 -7,1 -6,2 -2,4 -1,5 3,6 6,3 8,1 9,-2 8,-3 2,-3 1,-3 -2,-3 -4,-4;\ng:1060,694 -6,1 -5,-1 -4,-3 -2,-4 1,-4 2,-4 6,-3 7,-2 9,0 5,3 3,3 0,4 -2,4 -5,4 -5,1 -4,1;\nf:1169,685 -18,-1 -9,0 -10,2 -11,0 -7,-3 -2,-7 4,-4 25,-2 25,0 10,4 0,5 -3,5 -4,1;\nf:1196,562 -8,4 -7,1 -8,-3 -3,-4 0,-5 4,-7 22,-17 59,-32 26,-10 23,-13 7,-6 9,-4 8,2 7,4 0,6 -5,4 -15,8 -45,24 -51,32 -23,16;\ng:1366,477 -5,-1 -5,-2 -2,-6 3,-4 4,-5 3,-3 5,-2 6,-2 5,2 4,7 0,8 -1,3 -6,3 -11,2;\nf:1249,405 -15,7 -27,14 -43,21 -48,25 -51,35 -53,41 -1,3 1,3 8,3 12,2 12,-2 14,-9 11,-12 10,-9 14,-9 22,-12 39,-20 22,-17 40,-28 35,-23 8,-5 2,-4 -1,-3 -6,-2 -5,1;\ng:1006,586 -5,0 -5,0 -3,-3 -2,-4 0,-6 2,-5 5,-7 5,-3 4,0 5,1 4,3 3,5 -1,6 -2,5 -4,5 -4,2 -2,1;\nf:987,613 -12,-1 -6,-1 -12,-4 -10,-2 -9,0 -3,-1 -2,-5 4,-8 8,-2 12,1 10,5 7,6 6,5 5,2 3,0 1,3 -2,2;\ng:917,606 -5,2 -4,1 -8,0 -11,-5 -2,-3 -2,-3 2,-5 4,-2 6,-2 7,1 9,4 6,4 0,4 -2,4;\nf:824,514 -7,3 -11,7 -5,8 -3,11 -6,7 -12,6 -16,4 -11,4 -10,7 2,3 15,4 18,1 12,-4 14,-10 19,-22 4,-9 1,-6 0,-13 -4,-1;\nf:752,583 -8,0 -4,0 -4,3 -24,20 -13,13 -2,6 -4,6 -8,9 -10,3 -20,4 -9,6 -12,9 -10,9 -2,4 3,3 27,14 7,2 7,-3 26,-20 16,-20 25,-23 23,-18 17,-11 5,-6 -3,-5 -23,-5;\nf:622,681 -5,0 -7,2 -12,6 -10,5 -7,1 -6,2 -6,6 -4,5 0,3 7,6 2,5 1,9 4,10 4,1 16,-10 13,-4 16,-3 11,-4 19,-9 4,-5 -3,-6 -7,-4 -30,-16;\nf:519,528 -9,5 -6,0 -9,-11 1,-4 5,-4 36,-26 16,-7 44,-24 19,-12 23,-12 20,-8 6,2 2,6 -1,3 -13,8 -82,49 -33,21 -19,14;\ng:692,425 -3,0 -4,0 -4,-3 -1,-4 0,-4 1,-4 5,-4 9,-3 8,-1 8,0 4,3 2,3 0,3 0,4 -3,2 -4,1 -6,2 -6,1 -3,3 -3,1;\nf:573,376 -32,-9 -19,-3 -10,-2 -1,-4 3,-9 4,-1 9,3 24,8 27,9 0,6 -3,2 -2,0;\nf:475,339 -5,-1 -12,-7 -5,-1 -8,1 -5,0 -4,-5 -2,-8 3,-3 10,2 22,5 6,1 4,4 2,7 -1,4 -5,1;\ng:431,325 -1,5 -1,4 -2,4 -5,2 -11,-1 -13,-5 -5,-4 -1,-4 2,-5 3,-2 4,-2 6,-2 5,-1 5,-2 6,0 4,2 3,5 1,6;\nf:594,313 -17,-7 -5,-5 -3,-10 0,-4 4,-4 9,-1 21,4 43,16 36,15 74,30 39,13 21,9 5,6 1,9 -3,5 -6,2 -23,-3 -24,-10 -57,-20 -52,-23 -40,-16 -23,-6;\ng:842,398 -4,-2 -5,-5 -5,-6 -1,-5 0,-5 3,-5 4,-2 5,-1 6,2 6,5 8,10 0,4 -1,5 -5,4 -6,1 -5,0;\nf:930,350 1,5 -4,2 -46,-21 -18,-5 -5,-3 -5,-4 -1,-5 -5,-7 -4,-4 -7,-1 -11,-3 -72,-26 -49,-16 -22,-8 -7,-3 0,-4 2,-5 1,-3 4,0 5,1 6,0 11,-2 9,0 14,3 21,8 19,10 13,8 26,11 42,14 28,12 32,9 8,7 7,9 7,21;\nf:800,228 -19,-7 -2,-4 2,-5 5,-2 12,0 27,6 71,15 47,16 51,14 36,13 36,9 46,9 37,4 15,6 3,7 -1,6 -3,5 -4,9 0,3 -3,2 -10,1 -11,-2 -10,-3 -2,-5 -1,-6 -1,-4 -5,-3 -7,-2 -8,-2 -8,0 -12,1 -25,-4 -38,-8 -31,-11 -22,-11 -14,-4 -23,-2 -19,-1 -11,-2 -14,-6 -36,-14 -17,-7 -31,-11;\ng:1174,332 -5,0 -4,-1 -1,-3 0,-3 2,-3 3,-3 5,-1 6,1 8,2 5,0 5,1 3,1 1,3 -1,4 -7,4 -6,0 -5,-1 -5,-1 -4,0;\nf:1240,221 -8,-6 -5,-7 -4,-4 0,-3 15,0 6,1 10,15 3,5 -3,2 -7,0 -7,-3;\nf:1245,268 -9,-8 -13,-11 -8,-3 -3,-4 2,-6 6,-3 14,-3 12,2 8,6 2,12 2,10 -3,4 -7,4 -3,0;\nf:1220,196 -5,1 -5,-3 -2,-8 5,0 4,0 3,-4 0,-3 5,1 4,1 3,0 0,6 1,5 1,3 -3,1 -6,0 -5,0;\ng:1221,178 -3,-1 -8,-3 -4,-3 -1,-5 2,-5 3,-3 5,-1 8,1 5,3 8,8 1,4 -1,4 -3,3 -4,1 -4,-1 -4,-2;\nf:1388,215 3,-3 6,-2 4,1 4,2 -1,5 -9,24 -5,15 -8,13 -13,11 -4,2 -3,0 -5,-5 -3,-5 -2,-4 2,-5 1,-3 7,-4 6,-1 5,-5 1,-7 2,-10 5,-10 7,-9;\nf:1346,291 -6,0 -3,1 -6,7 -7,17 -8,22 -1,11 -2,10 2,8 6,18 2,7 3,5 7,1 3,-3 1,-5 -1,-7 -4,-9 -1,-12 3,-17 5,-17 7,-24 5,-8 0,-3 -5,-2;\ng:1320,410 -3,6 0,4 0,4 4,4 3,2 3,0 3,-1 4,-2 4,-4 2,-5 1,-4 -1,-4 -2,-4 -5,-2 -5,0 -5,2 -3,4;\nf:1098,426 5,-5 3,-5 -1,-6 -7,-2 -16,4 -30,5 -32,7 -15,4 -13,10 -12,14 -31,42 -12,15 1,7 5,4 10,2 8,-3 6,-7 7,-12 11,-12 11,-5 12,-10 8,-12 4,-5 4,-3 7,-1 4,-2 5,-5 10,-7 7,-5 5,-1 25,-3 11,-3;\ng:952,531 0,5 -2,7 -3,5 -6,2 -5,1 -5,-1 -6,-4 -1,-3 0,-5 4,-5 3,-5 5,-3 4,-1 5,1 4,2 3,4;\nf:708,528 -6,-1 -6,2 -5,4 -7,3 -12,5 -10,6 -67,48 -86,57 -9,8 -3,6 -2,11 3,5 9,6 12,0 11,-7 41,-33 37,-24 34,-30 23,-16 28,-17 19,-13 4,-7 0,-6 -2,-3 -6,-4;\ng:466,704 -3,-3 -3,-5 -2,-4 0,-3 2,-5 3,-2 3,-1 4,0 5,2 13,9 2,4 1,3 -2,3 -8,4 -7,0 -4,-1 -4,-1;\ng:371,648 -5,-1 -4,-1 -2,-4 3,-4 5,0 3,1 4,1 3,1 3,2 1,3 -4,4 -3,-1 -3,-1 -1,0;\ng:663,249 -6,0 -6,0 -3,-2 -2,-3 -1,-3 3,-3 4,-3 2,-4 3,-3 4,-1 6,0 6,5 2,6 0,4 -3,3 -4,3 -5,1;\nB:926,669,3 909,697,7 1211,703,6 1241,726,5 1022,733,16 556,752,4 582,752,3 564,724,9 1561,649,9 1761,570,3 1762,555,4 1299,592,7 1064,668,11 1274,486,4 1334,463,5 1084,534,10 1025,569,5 987,582,3 993,558,8 918,610,3 500,776,5 563,465,6 585,455,6 589,495,8 693,430,11 435,342,5 460,343,6 793,257,7 767,252,3 682,235,3 667,256,6 950,281,13 1104,315,9 1190,314,8 1180,337,4 1239,181,5 1214,182,4 1316,392,4 1344,407,4 1063,438,5 1040,453,4 1024,458,3 1025,466,3 1036,462,3 959,537,3 667,586,9 646,600,7 470,711,10;\nT:833,781 566,796 583,784 877,767 1346,690 1383,676 1669,529 1640,542 1234,663 1184,680 1063,614 1097,603 1137,576 1272,400 1068,636 1019,641 884,471 871,483 379,592 404,576 446,561 623,384 600,379 443,264 528,271 983,376 949,355 721,194 767,205 1261,298 1254,277 1455,139 1438,163 1420,189 1225,382 1169,402 859,429 827,450\n;c:495,804 5,-12 7,-11 11,-5 11,4 7,6 11,3 11,0 13,-9 10,-6 17,2 16,-4 13,-7 17,-18 16,-11 19,-12 26,-14 16,-12 22,-22 7,-7 13,-8 30,-11 29,-1 21,1 14,7 7,13 7,19 5,9 13,11 5,9 -19,17 -4,10 2,13 17,-3 40,-9 18,-4 12,-8 55,-13 11,-1 74,2 14,-1 60,-13 10,-2 20,-11 20,-4 15,-3 18,1 12,0 11,-2 14,-1 10,0 42,-6 17,-4 13,-7 13,-2 16,0 11,-1 21,-4 10,-4 9,-2 15,0 10,1 14,-5 12,-5 17,-2 19,-4 27,-9 10,-1 12,-3 12,1 14,-4 15,-2 13,-1 9,-4;\nc:512,777 -14,-12 -12,-16 -10,-7 -15,-4 -9,-9 -20,-20 -23,-18 -15,-13 -37,-10 -13,-5 -5,-8 2,-15 2,-10 8,-8 18,-5 9,-4 16,-18 20,-13 9,-7 11,-18 16,-16 17,-25 15,-16 38,-14 31,-25 12,-8 10,-4 11,-2 13,-2 15,-5 23,-10 10,-7 9,-8 5,-14 -5,-12 -16,-10 -11,-4 -55,-14 -9,-4 -11,-6 -33,-21 -22,-4 -11,-3 -19,-8 -18,-4 -10,-6 -29,-23 -4,-9 6,-7 10,3 14,9 15,-1 17,-4 18,-4 35,-7 11,3 10,8 8,7 9,10 7,8 5,9 5,9 18,7 41,14 10,1 10,3 10,3 18,9 17,7 42,17 13,4 9,3 20,10 17,2 29,11 17,0 9,-3 11,-6 17,-22 10,-5 18,2 31,9 10,-3 -3,-10 -9,-7 -8,-9 -3,-10 -4,-18 -6,-11 -13,-8 -32,-13 -8,-5 -12,-5 -9,-6 -13,-7 -10,-7 -9,-8 -46,-12 -17,-11 -10,-4 -35,-9 -9,-6 2,-9 9,-1 9,-1 15,2 19,7 29,14 18,7 25,8 11,4 14,7 12,4 11,3 15,9 12,6 17,7 60,23 25,5 18,2 15,4 12,0 10,1 11,1 21,10 21,7 17,6 18,3 19,2 21,1 10,-2 11,-3 8,-5 8,-8 19,-22 7,-12 -4,-13 -13,-18 -9,-8 -13,-10 -3,-12 0,-15 4,-11;\nc:529,261 12,-2 12,1 13,3 19,2 17,4;\nc:1213,201 14,-2 13,1 16,-3 14,0 14,7 14,7 10,8 9,2 9,3 11,1 11,1 9,4 -3,16 -2,10 -7,13;\nc:1339,276 -8,9 -7,10 -26,45 -10,10 -3,14 5,13 17,17 -2,12 -10,7 -14,2 -10,1 -27,18 -14,5 -13,9 -9,15 -35,22 -21,12 -19,11 -8,5 -9,9 -25,25 -10,10 -15,5 -30,17 -14,11 -24,15 -14,1 -8,-5 -10,-9 -10,-4 -22,-2 -14,-8 -11,-5 -15,-4 -9,-7 2,-34 6,-13 5,-13 6,-19 5,-12 3,-9 -2,-13 -11,-12 -13,-3 -23,8 -14,8 -11,7 -10,7 -13,5 -10,9 -39,42 -9,5 -18,12 -23,22 -21,10 -6,8 -9,12 -14,7 -11,14 -59,28 -50,38 -12,12 -20,16 -13,12 -25,26;\nc:1357,230 16,-18 15,-8 8,-9 11,-12 17,-21 15,-24 9,-11 3,-2;\nc:873,758 -26,4 -13,5 -11,-3 6,-9 18,7;\nc:1666,611 57,-39 10,-12 2,-13 -3,-11 -9,-4 -19,-1 -17,2 -22,8 -12,-1 -15,-6 -9,-1 -15,-3 -11,1 -17,1 -17,8 -21,5 -7,3;\nc:1528,555 -14,6 -38,5 -42,10 -10,1 -30,5 -10,16 -8,11 -9,8 -20,6 -22,5 -27,1 -16,4 -17,8 -13,9 -27,3 -19,6 -13,8 -13,2 -31,-2 -15,-1 -17,0 -10,-1 -26,-2 -11,-8 0,-11 11,-7 0,-11;\nc:1078,621 1,-15 9,-13 12,-4 46,-29 14,-13 32,-18 9,-7 9,-15 11,-11 20,-12 25,-4 19,-8 12,-6 21,-4 8,-5 -7,-8 -13,-1 -8,-7 -17,-22 -5,-5;\nc:486,749 12,-2 9,-6 9,-9 13,-6 13,-9 16,-8 13,-13 10,-4 14,-5 17,-7 10,0 34,17 11,1 12,-7 16,-6 14,-16 15,-9 7,-10 7,-8 17,-16 30,-37;\nc:791,583 33,-36 7,-12 2,-20 5,-12 9,-7 31,-33 12,0 16,15;\nc:1287,372 -20,9 -9,2 -19,5 -18,7 -26,8 -36,11 -24,9 -13,4 -20,15 -30,12 -10,6 -27,16 -37,18 -17,31 -11,14 -10,14 -12,7 -13,3 -12,-2 -11,-6 -8,-14 -5,-18 -6,-8";
 const PAR=[4,4,5,4,3,4,4,3,5,4,3,4,4,5,3,4,4,5], SI=[5,1,9,3,7,11,15,17,13,10,12,2,6,16,14,4,8,18], KPH=[4,7,10,14]; // Tradition official scorecard (men's handicap row)
@@ -426,7 +491,7 @@ async function sbLoad(full){if(!SB_ON||!sbSess())return;const day=A.day||dayStr(
  try{const maxId=A.sbRows.reduce((m,r)=>Math.max(m,r.sid||0),0);const rows=full||!A.sbRows.length?await sbPings(start.toISOString(),end.toISOString()):await sbPings(start.toISOString(),end.toISOString(),maxId);
   if(full)A.sbRows=rows;else{A.sbRows=A.sbRows.concat(rows.filter(r=>!A.sbRows.some(q=>q.sid===r.sid)));A.sbRows.sort((a,b)=>a.t-b.t)}A.sbMsg='';A.sbLast=Date.now()}catch(e){A.sbMsg=e.message==='signin'?'':'Could not load: '+e.message}if(A.tab==='tracer'&&!A.rp)render()}
 setInterval(()=>{if(SB_ON&&A.tab==='tracer'&&sbSess()&&(!A.day||A.day===dayStr(Date.now())))sbLoad(false)},15000);
-async function sbDoLogin(){const e=document.getElementById('sbE').value.trim(),p=document.getElementById('sbP').value;A.sbMsg='Signing in…';render();try{await sbLogin(e,p);A.sbMsg='';await sbLoad(true)}catch(x){A.sbMsg=x.message;render()}}
+async function sbDoLogin(){const e=document.getElementById('sbE').value.trim(),p=document.getElementById('sbP').value;A.sbMsg='Signing in…';render();try{await sbLogin(e,p);A.sbMsg='';await lsAdmin();await sbLoad(true)}catch(x){A.sbMsg=x.message;render()}}
 function sbSetPw(){return `<div class="card" style="max-width:460px;margin:40px auto"><h2>${A.link==='invite'?'Welcome — set your password':'Choose a new password'}</h2><div style="color:var(--mut);font-size:14px;margin-bottom:12px">At least 10 characters. You'll use it with your email to open the tracer.</div>
  <input id="pw1" type="password" placeholder="New password" autocomplete="new-password" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#120f0d;color:var(--ink);margin-bottom:8px">
  <input id="pw2" type="password" placeholder="Type it again" autocomplete="new-password" onkeydown="if(event.key==='Enter')sbDoSetPw()" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#120f0d;color:var(--ink);margin-bottom:10px">
@@ -465,5 +530,11 @@ function render(){S=liveGet();tabsA();kpis();controls();course();grill();const l
 setInterval(()=>$('#clock').textContent=hm(NOW()),10000);$('#clock').textContent=hm(NOW());
 onLive(s=>{S=s;render()});setInterval(render,60000);
 render();weather();radar();setInterval(weather,600000);
+
+/* ===== Live connection to the snack bar and other staff screens ===== */
+async function lsAdmin(){const ok=await lsStart();if(ok&&LS.role==='snackbar')document.getElementById('roleBlock').classList.add('on');return ok}
+function lsInfo(){const t=document.getElementById('lsTip');t.textContent=LS.on?(LS.off?'Offline. Changes are saved on this computer and go up when the connection is back.':'Live. Snack bar orders, sold-out items, course status and the time clock are shared with the snack bar tablet.'):'Local demo. Sign in on the Phone tracer tab to connect this board to the live snack bar.';t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',5000)}
+if(lsOK())lsAdmin();
 </script>
+<div id="lsTip"></div><div id="roleBlock"><div><h2 style="font:700 28px Georgia,serif;margin:0 0 8px">This login is for the snack bar</h2><p>The Admin Board is for managers only. Open the Snack Bar POS on this device instead.</p><button onclick="location.href='Tradition_Snack_Bar_Portal.html'">Open the Snack Bar POS</button> <button onclick="sbLogout();location.reload()">Sign out</button></div></div>
 </body></html>

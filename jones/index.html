@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0d0d"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../icon-180.png">
+<title>Round Tracker · Harry L. Jones</title>
+<meta name="description" content="Xander and Zach at Harry L. Jones. GPS shot tracker and scorecard.">
+<style>
+:root{--bg:#0d0d0d;--card:#171717;--card2:#1f1f1f;--line:#2b2b2b;--tx:#f4efe9;--mut:#a59d94;--or:#ff7a1a;--or2:#ffb070;--g:#3ccf7a;--r:#ff5a5a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+.app{max-width:520px;margin:0 auto;padding:0 16px 96px}
+header{padding:22px 0 14px}
+.taz{font-weight:900;letter-spacing:.22em;color:var(--or);font-size:12px}
+h1{font-size:28px;line-height:1.1;margin:6px 0 4px}
+.sub{color:var(--mut);font-size:14px}
+.hero{background:radial-gradient(120% 140% at 100% 0%,rgba(255,122,26,.35),transparent 55%),var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+.count{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px;text-align:center}
+.count div{background:#0f0f0f;border:1px solid var(--line);border-radius:12px;padding:10px 0}
+.count b{display:block;font-size:24px;color:var(--or)}.count span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:var(--or2)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.btn{appearance:none;border:0;border-radius:12px;padding:10px 14px;font-weight:700;font-size:14px;background:var(--or);color:#111;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--tx);border:1px solid var(--line)}
+.btn.on{background:var(--g);color:#06210f}
+a{color:var(--or2)}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(13,13,13,.96);border-top:1px solid var(--line);display:flex;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));backdrop-filter:blur(8px);z-index:5}
+nav div{display:flex;gap:4px;max-width:520px;width:100%}
+nav button{flex:1;background:none;border:0;color:var(--mut);font-size:12px;font-weight:600;padding:6px 0;border-radius:10px}
+nav button i{display:block;font-style:normal;font-size:20px}
+nav button.act{color:var(--or);background:#1c1309}
+.tab{display:none}.tab.show{display:block}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#111;flex:none}
+.p{display:flex;align-items:center;gap:10px}
+.hole{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.hole .num{font-size:40px;font-weight:900;color:var(--or)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:6px 10px;border-radius:99px;background:var(--card2);border:1px solid var(--line);font-size:13px;color:var(--mut)}
+.chip.sel{background:var(--or);color:#111;border-color:var(--or);font-weight:700}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--tx);font-size:22px}
+.stepper b{min-width:30px;text-align:center;font-size:22px}
+.lb .pos{font-weight:900;color:var(--or);width:22px}
+.topar{font-weight:800}.under{color:var(--g)}.over{color:var(--r)}
+.dots{display:flex;gap:4px;overflow-x:auto;padding:6px 0 2px}
+.dots button{min-width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--mut);font-weight:700}
+.dots button.cur{background:var(--or);color:#111}.dots button.done{color:var(--tx);border-color:#4a3a2b}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;text-align:center;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:600;font-size:12px}
+td:first-child,th:first-child{text-align:left}
+.p3{color:var(--or2);font-weight:700}
+input[type=text]{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--tx);font-size:15px}
+.note{font-size:12px;color:var(--mut);margin-top:8px}
+.wx{display:flex;gap:10px;overflow-x:auto}.wx div{min-width:120px;background:var(--card2);border-radius:12px;padding:10px;font-size:13px}.wx b{display:block;font-size:20px;color:var(--or)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;font-size:14px;background:var(--or);color:#111;font-weight:800;padding:10px 16px;border-radius:99px;opacity:0;transition:.3s;z-index:9}
+.toast.show{opacity:1}
+footer{text-align:center;color:var(--mut);font-size:12px;margin:24px 0}
+footer b{color:var(--or);letter-spacing:.2em}
+</style></head><body>
+<div class="app">
+<header><div class="taz">TAZ · BETA</div><h1>Round Tracker</h1><div class="sub">Harry L. Jones Golf Course · Today · 1:39 PM</div></header>
+
+<section id="t-round" class="tab show">
+<div class="hero"><div style="font-weight:700">Tee time countdown</div>
+<div class="count"><div><b id="cd-d">0</b><span>days</span></div><div><b id="cd-h">0</b><span>hrs</span></div><div><b id="cd-m">0</b><span>min</span></div><div><b id="cd-s">0</b><span>sec</span></div></div>
+<div class="note" id="cd-note">Tee time 1:39. GPS test round for two.</div></div>
+
+<div class="card"><h3>Pre-round intel</h3><div id="quip" style="font-size:17px;font-weight:600">…</div>
+<button class="btn ghost" style="margin-top:10px" onclick="quip()">Another one</button></div>
+
+<div class="card"><h3>Players</h3><div id="players"></div>
+<div class="note">Tap "I'm in" on your name. Saved on this phone.</div></div>
+
+<div class="card"><h3>Where</h3><div class="row"><div><b>Harry L. Jones Golf Course</b><div class="sub">Charlotte, NC</div></div><a class="btn" href="https://maps.google.com/?q=Harry+L+Jones+Golf+Course+Charlotte+NC" target="_blank" rel="noopener">Directions</a></div></div>
+
+<div class="card"><h3>Today's forecast</h3><div class="wx" id="wx"><div>Loading the latest forecast…</div></div>
+<div class="note">Live from the National Weather Service for Charlotte.</div></div>
+</section>
+
+<section id="t-score" class="tab">
+<div class="card"><div class="hole"><div><div class="sub">Hole</div><div class="num" id="h-num">1</div></div>
+<div style="text-align:right"><div class="sub">Par <b id="h-par" style="color:var(--tx)">4</b></div><div class="sub" id="h-yds">359 yds</div></div></div>
+<div class="dots" id="dots"></div></div>
+<div class="card" id="entry"></div>
+<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn ghost" style="flex:1" onclick="go(-1)">‹ Prev</button><button class="btn" style="flex:1" onclick="go(1)">Next hole ›</button></div>
+<div class="card lb"><h3>Leaderboard</h3><div id="lb"></div></div>
+<div class="note">Beta: one scorekeeper per group keeps the card on their phone. Live shared scoring is coming.</div>
+</section>
+
+
+<section id="t-gps" class="tab">
+<div class="card"><h3>Shot tracker</h3>
+<div class="hole"><div><div class="sub">Last shot</div><div class="num" id="g-shot">–</div></div><div style="text-align:right"><div class="sub">To the green</div><div class="num" id="g-green" style="font-size:32px">–</div></div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="markBall()">📍 Mark my ball</button><button class="btn ghost" onclick="markGreen()">🚩 I'm on the green</button></div>
+<div class="note" id="g-note">Tap "Mark my ball" where you hit from, then again where it lands to see how far it went. Tap "I'm on the green" once per hole and the app remembers it, so next time you get live yards to the green.</div>
+<div class="note" id="g-acc"></div></div>
+<div class="card"><h3>Your drives</h3><div id="g-log" class="sub">No shots marked yet.</div></div>
+</section>
+
+<section id="t-games" class="tab">
+<div class="card"><h3>Bet of the hole</h3><div id="bet" style="font-size:17px;font-weight:600"></div>
+<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn ghost" id="notif-btn" onclick="askNotif()">🔔 Turn on hole alerts</button></div>
+<div class="note">A new side bet pops up every time you move to the next hole. Totally optional. Pride is also an acceptable currency.</div></div>
+<div class="card"><h3>Dollar a stroke</h3>
+<div class="chips" id="stake"></div><div id="settle" style="margin-top:8px"></div>
+<div class="note">Everyone plays everyone. You pay each player the stake for every stroke they beat you by, and they pay you the same.</div></div>
+<div class="card"><h3>Skins</h3><div id="skins"></div><div class="note">Low score on a hole wins the skin outright. Ties carry over.</div></div>
+<div class="card"><h3>19th hole</h3><div class="sub">Final card gets posted here when the round wraps. Loser picks up the first round.</div></div>
+</section>
+
+<div class="card" style="margin-top:8px"><h3>Something off?</h3>
+<input type="text" id="fb" placeholder="Tell us what broke or what you'd add">
+<button class="btn" style="margin-top:8px" onclick="sendFb()">Send to TAZ</button>
+<div class="note">Beta feedback goes straight to the builder. Bugs get fixed before the next round.</div></div>
+
+<footer>Built with <b>TAZ</b><br>usetaz.com</footer>
+</div>
+
+<nav><div>
+<button class="act" data-t="round"><i>⛳</i>Round</button>
+<button data-t="score"><i>✍️</i>Score</button>
+<button data-t="gps"><i>📍</i>GPS</button>
+<button data-t="games"><i>💰</i>Bets</button>
+</div></nav>
+<div class="toast" id="toast"></div>
+
+<script>
+const P=[{n:'Xander',c:'#ff7a1a'},{n:'Zach',c:'#7cc6fe'}];
+const PAR=Array(18).fill(4);
+const Y={Course:Array(18).fill(0)};
+const KEY='jones-test-v1';
+let S={tee:'Course',hole:0,scores:P.map(()=>Array(18).fill(0)),in:P.map(()=>false),ctp:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S=Object.assign(S,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1400)}
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('act'));b.classList.add('act');document.querySelectorAll('.tab').forEach(t=>t.classList.remove('show'));$('t-'+b.dataset.t).classList.add('show');window.scrollTo(0,0)});
+
+const TEE=new Date('2026-12-02T13:39:00-05:00');
+function tick(){let ms=TEE-new Date();if(ms<=0){['d','h','m','s'].forEach(k=>$('cd-'+k).textContent='0');$('cd-note').textContent="It's go time. Fire up the Score tab.";return}
+const s=Math.floor(ms/1000);$('cd-d').textContent=Math.floor(s/86400);$('cd-h').textContent=Math.floor(s%86400/3600);$('cd-m').textContent=Math.floor(s%3600/60);$('cd-s').textContent=s%60}
+tick();setInterval(tick,1000);
+
+function renderPlayers(){$('players').innerHTML=P.map((p,i)=>`<div class="row"><div class="p"><div class="av" style="background:${p.c}">${p.n[0]}</div><b>${p.n}</b></div><button class="btn ${S.in[i]?'on':'ghost'}" onclick="S.in[${i}]=!S.in[${i}];save();renderPlayers();${'toast(S.in['+i+']?\'See you on the tee\':\'Got it\')'}">${S.in[i]?'✓ In':"I'm in"}</button></div>`).join('')}
+
+function tot(i,upto=18){let s=0,par=0,n=0;for(let h=0;h<upto;h++){if(S.scores[i][h]>0){s+=S.scores[i][h];par+=PAR[h];n++}}return{s,par,n,tp:s-par}}
+function fmt(tp,n){if(!n)return'–';return tp===0?'E':(tp>0?'+'+tp:''+tp)}
+function renderHole(){const h=S.hole;$('h-num').textContent=h+1;$('h-par').textContent=PAR[h];$('h-yds').textContent='Par '+PAR[h]+' (default)';
+$('dots').innerHTML=PAR.map((_,k)=>`<button class="${k===h?'cur':(S.scores.some(r=>r[k]>0)?'done':'')}" onclick="S.hole=${k};save();renderHole()">${k+1}</button>`).join('');
+$('entry').innerHTML=P.map((p,i)=>{const v=S.scores[i][h];const d=v?v-PAR[h]:null;const lbl=d===null?'':d<=-2?'Eagle':d===-1?'Birdie':d===0?'Par':d===1?'Bogey':d===2?'Double':'+'+d;
+return `<div class="row"><div class="p"><div class="av" style="background:${p.c}">${p.n[0]}</div><div><b>${p.n}</b><div class="sub">${lbl}</div></div></div><div class="stepper"><button onclick="bump(${i},-1)">−</button><b>${v||'–'}</b><button onclick="bump(${i},1)">+</button></div></div>`}).join('');
+renderLB();renderGames()}
+function bump(i,d){const h=S.hole;let v=S.scores[i][h]||PAR[h]-(d>0?1:-1);v=Math.max(1,Math.min(12,v+d));S.scores[i][h]=v;save();
+if(v-PAR[h]===-1)toast(P[i].n+' birdie! 🐦');if(v-PAR[h]<=-2)toast(P[i].n+' eagle!! 🦅');renderHole()}
+function go(d){S.hole=Math.max(0,Math.min(17,S.hole+d));save();renderHole();window.scrollTo(0,0)}
+function renderLB(){const r=P.map((p,i)=>Object.assign({p},tot(i))).sort((a,b)=>(a.n?0:1)-(b.n?0:1)||a.tp-b.tp);
+$('lb').innerHTML=r.map((x,k)=>`<div class="row"><div class="p"><span class="pos">${x.n?k+1:''}</span><div class="av" style="background:${x.p.c}">${x.p.n[0]}</div><b>${x.p.n}</b></div><div><span class="topar ${x.tp<0?'under':x.tp>0?'over':''}">${fmt(x.tp,x.n)}</span> <span class="sub">${x.n?x.s+' thru '+x.n:''}</span></div></div>`).join('')}
+
+function renderCourse(){}
+
+function renderGames(){let carry=0;const won=P.map(()=>0);const lines=[];
+for(let h=0;h<18;h++){const sc=S.scores.map(r=>r[h]);if(sc.some(v=>!v))continue;const m=Math.min(...sc);const w=sc.filter(v=>v===m).length;
+if(w===1){const i=sc.indexOf(m);won[i]+=1+carry;lines.push(`#${h+1}: ${P[i].n}${carry?' (+'+carry+' carried)':''}`);carry=0}else{carry++}}
+$('skins').innerHTML=P.map((p,i)=>`<div class="row"><div class="p"><div class="av" style="background:${p.c}">${p.n[0]}</div><b>${p.n}</b></div><b style="color:var(--or)">${won[i]} skin${won[i]===1?'':'s'}</b></div>`).join('')+(carry?`<div class="note">${carry} skin${carry>1?'s':''} carrying over.</div>`:'')+(lines.length?`<div class="note">${lines.join(' · ')}</div>`:'');
+}
+
+// Live NWS forecast for Monroe, NC
+fetch('https://api.weather.gov/points/35.227,-80.843').then(r=>r.json()).then(j=>fetch(j.properties.forecast)).then(r=>r.json()).then(j=>{
+const per=j.properties.periods.slice(0,4);if(!per.length)throw 0;
+$('wx').innerHTML=per.map(p=>`<div>${p.name}<b>${p.temperature}°</b>${p.shortForecast}${p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value!=null?'<br>Rain '+p.probabilityOfPrecipitation.value+'%':''}</div>`).join('')
+}).catch(()=>{$('wx').innerHTML='<div>Forecast unavailable right now. <a href="https://forecast.weather.gov/MapClick.php?lat=35.227&lon=-80.843" target="_blank" rel="noopener">Check NWS</a></div>'});
+
+const Q=["Two players, one test. If the dots move, the app works.","Hit it, walk to it, tap it. That is the whole job.","If the yardage is wrong, blame the app. If the shot is wrong, blame the wind.","Loser buys the hot dogs."];
+let qi=Math.floor(Math.random()*Q.length);function quip(){qi=(qi+1)%Q.length;$('quip').textContent=Q[qi]}quip();
+const HQ={};
+const _rh=renderHole;renderHole=function(){_rh();const n=HQ[S.hole];let el=$('hq');if(!el){el=document.createElement('div');el.id='hq';el.className='note';el.style.fontSize='14px';$('dots').after(el)}el.textContent=n||''};
+// ---- Usage audit: logs which features get used to the TAZ beta tracker ----
+const SB={u:'https://luxnuxwievwnjlmdresn.supabase.co',k:'sb_publishable_pr2V0ua7tA1myeQiF39cnA_o9cmWkSo'};
+let DEV;try{DEV=localStorage.getItem('mfdev')||('m'+Math.random().toString(36).slice(2,11));localStorage.setItem('mfdev',DEV)}catch(e){DEV='m'+Math.random().toString(36).slice(2,11)}
+function track(ev){return;try{fetch(SB.u+'/rest/v1/pings',{method:'POST',keepalive:true,headers:{apikey:SB.k,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({club:'monroe',device:DEV.slice(0,16),golfer:String(ev).slice(0,20),hole:S.hole,kind:'chk',t:new Date().toISOString()})}).catch(()=>{})}catch(e){}}
+window.addEventListener('error',e=>track('err:'+(e.message||'').slice(0,16)));
+track('open');
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>track('tab:'+b.dataset.t)));
+
+// ---- Feedback ----
+function sendFb(){const v=$('fb').value.trim();if(!v){toast('Type something first');return}track('feedback');
+location.href='mailto:xander@hassantranspo.com?subject='+encodeURIComponent('Jones round tracker feedback')+'&body='+encodeURIComponent(v+'\n\n(Hole '+(S.hole+1)+', device '+DEV+')');$('fb').value='';toast('Thanks! Opening your email')}
+
+// ---- Bet of the hole + alerts ----
+const BETS={0:"First tee jitters: $1 a stroke on this hole only. Low score takes it.",1:"Greenie: hit the green and two-putt or better, collect $2 from everyone.",2:"Fairway finder: miss the fairway, owe $1 to the group pot.",3:"Par 5 birdie bonus: anyone who birdies gets $5 from each player.",4:"Sandy: up and down from a bunker pays $2 from each player.",5:"Long drive: longest ball in the fairway wins $2. Rough doesn't count.",6:"Three-putt tax: three-putt and you owe $1 to everyone.",7:"Head to head: low score on this hole takes $2.",8:"Greenie again: par 3 closer on the front. $2 to whoever's closest and makes par.",9:"The turn: grab a hot dog. Back-nine Nassau starts now, $5 a side.",10:"Greenie: the 167-yarder. Closest on the green wins $2.",11:"Par 5 birdie bonus is back: $5 from each player for a birdie.",12:"Wolf hole: whoever's last on the leaderboard picks a partner. $2 a man.",13:"Bounce back: anyone who bogeyed the last hole and pars this one gets $1 from everyone.",14:"Putt for dough: closest first putt to the hole wins $2.",15:"Last greenie of the day: closest to the pin wins $3.",16:"Press: anyone down on the back nine can double the bet on the last two holes.",17:"18 is a 535-yard par 5. Low score on the hole wins $5. Loser buys the first round."};
+const notifOK=()=>('Notification' in window)&&Notification.permission==='granted';
+function askNotif(){if(!('Notification' in window)){toast('Alerts need the app on your home screen');return}Notification.requestPermission().then(p=>{track('notif:'+p);updNotifBtn();if(p==='granted')ping('Hole alerts are on','You will get the bet of the hole as you go.')})}
+function updNotifBtn(){const b=$('notif-btn');if(b&&notifOK()){b.textContent='🔔 Alerts on';b.classList.add('on')}}
+function ping(t,body){try{if(notifOK()&&navigator.serviceWorker&&navigator.serviceWorker.controller){navigator.serviceWorker.ready.then(r=>r.showNotification(t,{body,icon:'../icon-192.png',tag:'hole'}))}else if(notifOK()){new Notification(t,{body,icon:'../icon-192.png'})}}catch(e){}}
+let lastBetHole=-1;
+function showBet(){const h=S.hole,txt=BETS[h];$('bet').textContent='Hole '+(h+1)+': '+txt;
+if(h!==lastBetHole&&lastBetHole!==-1){toast('💰 New bet on hole '+(h+1));ping('Hole '+(h+1)+' · Par '+PAR[h],txt)}lastBetHole=h}
+
+// ---- Dollar a stroke ----
+S.stake=S.stake||1;
+function renderSettle(){$('stake').innerHTML=[1,2,5].map(v=>`<span class="chip ${S.stake===v?'sel':''}" onclick="S.stake=${v};save();renderSettle();track('stake:${v}')">$${v}/stroke</span>`).join('');
+const net=P.map(()=>0);let holes=0;
+for(let h=0;h<18;h++){const sc=S.scores.map(r=>r[h]);if(sc.some(v=>!v))continue;holes++;
+for(let a=0;a<P.length;a++)for(let b=0;b<P.length;b++)if(a!==b)net[a]+=(sc[b]-sc[a])*S.stake}
+$('settle').innerHTML=holes?P.map((p,i)=>`<div class="row"><div class="p"><div class="av" style="background:${p.c}">${p.n[0]}</div><b>${p.n}</b></div><b class="${net[i]>0?'under':net[i]<0?'over':''}">${net[i]>0?'+':''}$${net[i]}</b></div>`).join('')+`<div class="note">Through ${holes} hole${holes>1?'s':''} where everyone has a score.</div>`:'<div class="sub">Starts once all four have a score on a hole.</div>'}
+
+// ---- GPS shot tracker ----
+S.greens=S.greens||{};S.shots=S.shots||[];let lastMark=null,here=null,watch=null;
+function yd(a,b){const R=6371000,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lon-a.lon);const q=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(q))*1.09361)}
+function startGps(){if(watch!==null||!navigator.geolocation)return;watch=navigator.geolocation.watchPosition(p=>{here={lat:p.coords.latitude,lon:p.coords.longitude};$('g-acc').textContent='GPS accuracy about '+Math.round(p.coords.accuracy*1.09)+' yds';updGreen()},e=>{$('g-acc').textContent='Turn on location for this site to use GPS.';track('gps:denied')},{enableHighAccuracy:true,maximumAge:3000})}
+function updGreen(){const g=S.greens[S.hole];$('g-green').textContent=(g&&here)?yd(here,g)+' yds':'–'}
+function markBall(){startGps();if(!here){toast('Finding you… try again in a sec');return}track('gps:mark');
+if(lastMark){const d=yd(lastMark,here);$('g-shot').textContent=d+' yds';S.shots.unshift({h:S.hole+1,d});S.shots=S.shots.slice(0,20);save();renderShots();toast(d>=250?'💣 '+d+' yards. Somebody call the long-drive tour.':d+' yards');lastMark=null}else{lastMark={...here};toast('Ball marked. Go find it and tap again.')}}
+function markGreen(){startGps();if(!here){toast('Finding you… try again in a sec');return}S.greens[S.hole]={...here};save();track('gps:green');toast('Green saved for hole '+(S.hole+1));updGreen()}
+function renderShots(){$('g-log').innerHTML=S.shots.length?S.shots.map(s=>`<div class="row"><span>Hole ${s.h}</span><b>${s.d} yds</b></div>`).join(''):'No shots marked yet.'}
+document.querySelector('nav button[data-t=gps]').addEventListener('click',startGps);
+
+// hook new pieces into hole changes and scoring
+const _rh2=renderHole;renderHole=function(){_rh2();showBet();renderSettle();updGreen()};
+const _bump=bump;bump=function(i,d){_bump(i,d);track('score')};
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+updNotifBtn();renderShots();
+renderPlayers();renderCourse();renderHole();
+</script>
+</body></html>

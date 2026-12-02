@@ -60,14 +60,15 @@ footer b{color:var(--or);letter-spacing:.2em}
 .wind{display:flex;align-items:center;gap:12px}.wind .ar{width:44px;height:44px;border-radius:50%;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;font-size:22px;color:var(--or);flex:none}
 .plays{font-size:26px;font-weight:900;color:var(--or)}
 .spon{border-color:#4a3a2b}
+.sync{display:inline-block;margin-top:8px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:99px;background:#1c1309;color:var(--or2);border:1px solid #4a3a2b}.sync.on{background:#0d2015;color:var(--g);border-color:#1d4a30}
 </style></head><body>
 <div class="app">
-<header><div class="taz">TAZ · BETA</div><h1>Friday Foursome</h1><div class="sub">Monroe Country Club · Friday, Dec 4 · 8:50 AM</div></header>
+<header><div class="taz">TAZ · BETA</div><h1 id="hd-g"></h1><div class="sub" id="hd-s"></div><div class="sync" id="sync">Connecting to the live card…</div></header>
 
 <section id="t-round" class="tab show">
 <div class="hero"><div style="font-weight:700">Tee time countdown</div>
 <div class="count"><div><b id="cd-d">0</b><span>days</span></div><div><b id="cd-h">0</b><span>hrs</span></div><div><b id="cd-m">0</b><span>min</span></div><div><b id="cd-s">0</b><span>sec</span></div></div>
-<div class="note" id="cd-note">Wheels up at 8:50. Range balls before, bragging rights after.</div></div>
+<div class="note" id="cd-note"></div></div>
 
 <div class="card"><h3>Pre-round intel</h3><div id="quip" style="font-size:17px;font-weight:600">…</div>
 <button class="btn ghost" style="margin-top:10px" onclick="quip()">Another one</button></div>
@@ -76,14 +77,14 @@ footer b{color:var(--or);letter-spacing:.2em}
 <div class="note">Tap "I'm in" on your name. Saved on this phone.</div></div>
 
 <div class="card"><h3>Where</h3>
-<div class="row"><div><b>Monroe Country Club</b><div class="sub">1680 Pageland Hwy, Monroe, NC 28112</div></div>
-<a class="btn" href="https://maps.google.com/?q=Monroe+Country+Club+1680+Pageland+Hwy+Monroe+NC" target="_blank" rel="noopener">Directions</a></div>
-<div class="row"><div>Par 72 · 18 holes · 6,276 yds from the whites</div></div></div>
+<div class="row"><div><b id="wh-c"></b><div class="sub" id="wh-a"></div></div>
+<a class="btn" id="wh-d" target="_blank" rel="noopener">Directions</a></div>
+<div class="row"><div id="wh-p"></div></div></div>
 
-<div class="card spon"><h3>19th hole</h3><div class="row"><div><b>Graham Street Pub &amp; Patio</b><div class="sub">Uptown Charlotte · potential sponsor of this round</div></div><a class="btn ghost" href="https://grahamstnc.com" target="_blank" rel="noopener">Visit</a></div><div class="note">Sponsor spot preview. Your logo, your offer, in front of every golfer in the group.</div></div>
+<div class="card spon"><h3>19th hole</h3><div class="row"><div><b id="sp-n"></b><div class="sub" id="sp-l"></div></div><a class="btn ghost" id="sp-u" target="_blank" rel="noopener">Visit</a></div><div class="note">Sponsor spot preview. Your logo, your offer, in front of every golfer in the group.</div></div>
 
-<div class="card"><h3>Friday forecast</h3><div class="wx" id="wx"><div>Loading the latest forecast…</div></div>
-<div class="note">Live from the National Weather Service. Rain is in the early forecast, so check back Thursday.</div></div>
+<div class="card"><h3 id="wx-h">Forecast</h3><div class="wx" id="wx"><div>Loading the latest forecast…</div></div>
+<div class="note">Live from the National Weather Service.</div></div>
 </section>
 
 <section id="t-score" class="tab">
@@ -95,7 +96,8 @@ footer b{color:var(--or);letter-spacing:.2em}
 <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn ghost" style="flex:1" onclick="go(-1)">‹ Prev</button><button class="btn" style="flex:1" onclick="go(1)">Next hole ›</button></div>
 <div class="card lb"><h3>Leaderboard</h3><div id="lb"></div></div>
 <button class="btn ghost" style="width:100%;margin-bottom:8px" onclick="shareCard()">📤 Share the leaderboard</button>
-<div class="note">Beta: one scorekeeper per group keeps the card on their phone. Live shared scoring is coming.</div>
+<div class="note">Live card: any phone in the group can enter a score and every phone updates. If you lose signal, scores save on your phone and send when it is back.</div>
+<button class="btn ghost" style="width:100%;margin-top:8px" onclick="resetAll()">Start a fresh card for everyone</button>
 </section>
 
 <section id="t-course" class="tab">
@@ -145,11 +147,26 @@ footer b{color:var(--or);letter-spacing:.2em}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const P=[{n:'Xander',c:'#ff7a1a'},{n:'Dimitri',c:'#ffd166'},{n:'Brian',c:'#7cc6fe'},{n:'Raven',c:'#b8f2a0'}];
-const PAR=[4,3,4,5,4,5,4,4,3,4,3,5,4,4,4,3,4,5];
-const Y={Blue:[381,149,335,451,388,467,409,409,196,440,200,519,410,452,379,205,380,574],White:[359,140,328,447,364,456,395,394,185,407,167,471,355,388,347,180,358,535],Gold:[355,132,322,423,345,380,315,365,177,375,160,446,331,359,323,165,335,490],Red:[244,111,278,362,251,365,310,324,102,320,98,350,310,300,291,133,259,399]};
-const KEY='monroe-foursome-v1';
-let S={tee:'White',hole:0,scores:P.map(()=>Array(18).fill(0)),in:P.map(()=>false),ctp:{}};
+// ================= TEE TIME SETUP =================
+// To make a new tee time: copy this folder, then change only this block.
+const TEE={
+ id:'monroe-2026-12-04-0850',            // unique per tee time: saves and syncs this round only
+ group:'Friday Foursome',
+ club:'Monroe Country Club',
+ addr:'1680 Pageland Hwy, Monroe, NC 28112',
+ when:'2026-12-04T08:50:00-05:00',        // tee time
+ wx:{lat:34.965,lon:-80.517},             // course location for forecast, wind and map
+ players:[{n:'Xander',c:'#ff7a1a'},{n:'Dimitri',c:'#ffd166'},{n:'Brian',c:'#7cc6fe'},{n:'Raven',c:'#b8f2a0'}],
+ par:[4,3,4,5,4,5,4,4,3,4,3,5,4,4,4,3,4,5],
+ tees:{Blue:[381,149,335,451,388,467,409,409,196,440,200,519,410,452,379,205,380,574],White:[359,140,328,447,364,456,395,394,185,407,167,471,355,388,347,180,358,535],Gold:[355,132,322,423,345,380,315,365,177,375,160,446,331,359,323,165,335,490],Red:[244,111,278,362,251,365,310,324,102,320,98,350,310,300,291,133,259,399]},
+ tee:'White',
+ sponsor:{name:'Graham Street Pub & Patio',line:'Uptown Charlotte · potential sponsor of this round',url:'https://grahamstnc.com'}
+};
+// =================================================
+const P=TEE.players,PAR=TEE.par,Y=TEE.tees,PARTOT=PAR.reduce((a,b)=>a+b,0);
+const TEED=new Date(TEE.when),TDAY=TEED.toLocaleDateString('en-US',{weekday:'long'}),TTIME=TEED.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+const KEY='teetime-'+TEE.id;
+let S={tee:TEE.tee,hole:0,scores:P.map(()=>Array(18).fill(0)),in:P.map(()=>false),ctp:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S=Object.assign(S,s)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
@@ -157,8 +174,8 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');set
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('act'));b.classList.add('act');document.querySelectorAll('.tab').forEach(t=>t.classList.remove('show'));$('t-'+b.dataset.t).classList.add('show');window.scrollTo(0,0)});
 
-const TEE=new Date('2026-12-04T08:50:00-05:00');
-function tick(){let ms=TEE-new Date();if(ms<=0){['d','h','m','s'].forEach(k=>$('cd-'+k).textContent='0');$('cd-note').textContent="It's go time. Fire up the Score tab.";return}
+
+function tick(){let ms=TEED-new Date();if(ms<=0){['d','h','m','s'].forEach(k=>$('cd-'+k).textContent='0');$('cd-note').textContent="It's go time. Fire up the Score tab.";return}
 const s=Math.floor(ms/1000);$('cd-d').textContent=Math.floor(s/86400);$('cd-h').textContent=Math.floor(s%86400/3600);$('cd-m').textContent=Math.floor(s%3600/60);$('cd-s').textContent=s%60}
 tick();setInterval(tick,1000);
 
@@ -178,19 +195,19 @@ function renderLB(){const r=P.map((p,i)=>Object.assign({p},tot(i))).sort((a,b)=>
 $('lb').innerHTML=r.map((x,k)=>`<div class="row"><div class="p"><span class="pos">${x.n?k+1:''}</span><div class="av" style="background:${x.p.c}">${x.p.n[0]}</div><b>${x.p.n}</b></div><div><span class="topar ${x.tp<0?'under':x.tp>0?'over':''}">${fmt(x.tp,x.n)}</span> <span class="sub">${x.n?x.s+' thru '+x.n:''}</span></div></div>`).join('')}
 
 function renderCourse(){$('tees').innerHTML=Object.keys(Y).map(t=>`<span class="chip ${t===S.tee?'sel':''}" onclick="S.tee='${t}';save();renderCourse();renderHole()">${t} · ${Y[t].reduce((a,b)=>a+b,0).toLocaleString()}</span>`).join('');
-$('cardrows').innerHTML=PAR.map((p,h)=>`<tr${p===3?' class="p3"':''}><td>${h+1}</td><td>${p}</td><td>${Y[S.tee][h]}</td></tr>`).join('')+`<tr><td><b>Total</b></td><td><b>72</b></td><td><b>${Y[S.tee].reduce((a,b)=>a+b,0).toLocaleString()}</b></td></tr>`}
+$('cardrows').innerHTML=PAR.map((p,h)=>`<tr${p===3?' class="p3"':''}><td>${h+1}</td><td>${p}</td><td>${Y[S.tee][h]}</td></tr>`).join('')+`<tr><td><b>Total</b></td><td><b>${PARTOT}</b></td><td><b>${Y[S.tee].reduce((a,b)=>a+b,0).toLocaleString()}</b></td></tr>`}
 
 function renderGames(){let carry=0;const won=P.map(()=>0);const lines=[];
 for(let h=0;h<18;h++){const sc=S.scores.map(r=>r[h]);if(sc.some(v=>!v))continue;const m=Math.min(...sc);const w=sc.filter(v=>v===m).length;
 if(w===1){const i=sc.indexOf(m);won[i]+=1+carry;lines.push(`#${h+1}: ${P[i].n}${carry?' (+'+carry+' carried)':''}`);carry=0}else{carry++}}
 $('skins').innerHTML=P.map((p,i)=>`<div class="row"><div class="p"><div class="av" style="background:${p.c}">${p.n[0]}</div><b>${p.n}</b></div><b style="color:var(--or)">${won[i]} skin${won[i]===1?'':'s'}</b></div>`).join('')+(carry?`<div class="note">${carry} skin${carry>1?'s':''} carrying over.</div>`:'')+(lines.length?`<div class="note">${lines.join(' · ')}</div>`:'');
-$('ctp').innerHTML=PAR.map((p,h)=>p===3?h:null).filter(x=>x!==null).map(h=>`<div class="row"><div><b>Hole ${h+1}</b><div class="sub">${Y[S.tee][h]} yds</div></div><div class="chips">${P.map((pl,i)=>`<span class="chip ${S.ctp[h]===i?'sel':''}" onclick="S.ctp[${h}]=S.ctp[${h}]===${i}?null:${i};save();renderGames()">${pl.n}</span>`).join('')}</div></div>`).join('')}
+$('ctp').innerHTML=PAR.map((p,h)=>p===3?h:null).filter(x=>x!==null).map(h=>`<div class="row"><div><b>Hole ${h+1}</b><div class="sub">${Y[S.tee][h]} yds</div></div><div class="chips">${P.map((pl,i)=>`<span class="chip ${S.ctp[h]===i?'sel':''}" onclick="setCtp(${h},${i})">${pl.n}</span>`).join('')}</div></div>`).join('')}
 
 // Live NWS forecast for Monroe, NC
-fetch('https://api.weather.gov/points/34.965,-80.517').then(r=>r.json()).then(j=>fetch(j.properties.forecast)).then(r=>r.json()).then(j=>{
-const per=j.properties.periods.filter(p=>/Thursday|Friday/.test(p.name)).slice(0,4);if(!per.length)throw 0;
+fetch('https://api.weather.gov/points/'+TEE.wx.lat+','+TEE.wx.lon).then(r=>r.json()).then(j=>fetch(j.properties.forecast)).then(r=>r.json()).then(j=>{
+const dn=TEED.toLocaleDateString('en-US',{weekday:'long'}),all=j.properties.periods,i0=all.findIndex(p=>p.name.indexOf(dn)===0),per=(i0>0?all.slice(i0-1,i0+3):all.slice(0,4));if(!per.length)throw 0;
 $('wx').innerHTML=per.map(p=>`<div>${p.name}<b>${p.temperature}°</b>${p.shortForecast}${p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value!=null?'<br>Rain '+p.probabilityOfPrecipitation.value+'%':''}</div>`).join('')
-}).catch(()=>{$('wx').innerHTML='<div>Forecast unavailable right now. <a href="https://forecast.weather.gov/MapClick.php?lat=34.965&lon=-80.517" target="_blank" rel="noopener">Check NWS</a></div>'});
+}).catch(()=>{$('wx').innerHTML='<div>Forecast unavailable right now. <a href="https://forecast.weather.gov/MapClick.php?lat='+TEE.wx.lat+'&lon='+TEE.wx.lon+'" target="_blank" rel="noopener">Check NWS</a></div>'});
 
 const Q=["Dress code: collared shirt, open mind, low expectations on 18.","Official rule: if it rains, we call it \"links conditions\" and keep playing.","Mulligans are free on the first tee and on any hole Brian says is \"playing long.\"","Raven, welcome. The group's handicaps are self-reported and wildly optimistic.","Dimitri has been told the fairway is the short grass. We'll see.","Hole 18 is a 535-yard par 5. Bring snacks.","The leaderboard is live. So is the judgment.","Four par 3s, four chances to win closest to the pin and talk about it until Christmas.","Loser buys the first round. Winner buys nothing and says \"good game\" with a straight face.","Your phone keeps the card. Your ego keeps the excuses."];
 let qi=Math.floor(Math.random()*Q.length);function quip(){qi=(qi+1)%Q.length;$('quip').textContent=Q[qi]}quip();
@@ -199,17 +216,17 @@ const _rh=renderHole;renderHole=function(){_rh();const n=HQ[S.hole];let el=$('hq
 // ---- Usage audit: logs which features get used to the TAZ beta tracker ----
 const SB={u:'https://luxnuxwievwnjlmdresn.supabase.co',k:'sb_publishable_pr2V0ua7tA1myeQiF39cnA_o9cmWkSo'};
 let DEV;try{DEV=localStorage.getItem('mfdev')||('m'+Math.random().toString(36).slice(2,11));localStorage.setItem('mfdev',DEV)}catch(e){DEV='m'+Math.random().toString(36).slice(2,11)}
-function track(ev){try{fetch(SB.u+'/rest/v1/pings',{method:'POST',keepalive:true,headers:{apikey:SB.k,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({club:'monroe',device:DEV.slice(0,16),golfer:String(ev).slice(0,20),hole:S.hole,kind:'chk',t:new Date().toISOString()})}).catch(()=>{})}catch(e){}}
+function track(ev){try{fetch(SB.u+'/rest/v1/pings',{method:'POST',keepalive:true,headers:{apikey:SB.k,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({club:TEE.id.slice(0,20),device:DEV.slice(0,16),golfer:String(ev).slice(0,20),hole:S.hole,kind:'chk',t:new Date().toISOString()})}).catch(()=>{})}catch(e){}}
 window.addEventListener('error',e=>track('err:'+(e.message||'').slice(0,16)));
 track('open');
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>track('tab:'+b.dataset.t)));
 
 // ---- Feedback ----
 function sendFb(){const v=$('fb').value.trim();if(!v){toast('Type something first');return}track('feedback');
-location.href='mailto:xander@hassantranspo.com?subject='+encodeURIComponent('Friday Foursome app feedback')+'&body='+encodeURIComponent(v+'\n\n(Hole '+(S.hole+1)+', device '+DEV+')');$('fb').value='';toast('Thanks! Opening your email')}
+location.href='mailto:xander@hassantranspo.com?subject='+encodeURIComponent(TEE.group+' app feedback')+'&body='+encodeURIComponent(v+'\n\n(Hole '+(S.hole+1)+', device '+DEV+')');$('fb').value='';toast('Thanks! Opening your email')}
 
 // ---- Bet of the hole + alerts ----
-const BETS={0:"First tee jitters: $1 a stroke on this hole only. Low score takes it.",1:"Greenie: hit the green and two-putt or better, collect $2 from everyone.",2:"Fairway finder: miss the fairway, owe $1 to the group pot.",3:"Par 5 birdie bonus: anyone who birdies gets $5 from each player.",4:"Sandy: up and down from a bunker pays $2 from each player.",5:"Long drive: longest ball in the fairway wins $2. Rough doesn't count.",6:"Three-putt tax: three-putt and you owe $1 to everyone.",7:"Partners: Xander and Raven vs. Dimitri and Brian, best ball, $2 a man.",8:"Greenie again: par 3 closer on the front. $2 to whoever's closest and makes par.",9:"The turn: grab a hot dog. Back-nine Nassau starts now, $5 a side.",10:"Greenie: the 167-yarder. Closest on the green wins $2.",11:"Par 5 birdie bonus is back: $5 from each player for a birdie.",12:"Wolf hole: whoever's last on the leaderboard picks a partner. $2 a man.",13:"Bounce back: anyone who bogeyed the last hole and pars this one gets $1 from everyone.",14:"Putt for dough: closest first putt to the hole wins $2.",15:"Last greenie of the day: closest to the pin wins $3.",16:"Press: anyone down on the back nine can double the bet on the last two holes.",17:"18 is a 535-yard par 5. Low score on the hole wins $5. Loser buys the first round."};
+const BETS={0:"First tee jitters: $1 a stroke on this hole only. Low score takes it.",1:"Greenie: hit the green and two-putt or better, collect $2 from everyone.",2:"Fairway finder: miss the fairway, owe $1 to the group pot.",3:"Par 5 birdie bonus: anyone who birdies gets $5 from each player.",4:"Sandy: up and down from a bunker pays $2 from each player.",5:"Long drive: longest ball in the fairway wins $2. Rough doesn't count.",6:"Three-putt tax: three-putt and you owe $1 to everyone.",7:"Partners: first and last on the leaderboard vs. the middle two, best ball, $2 a man.",8:"Greenie again: par 3 closer on the front. $2 to whoever's closest and makes par.",9:"The turn: grab a hot dog. Back-nine Nassau starts now, $5 a side.",10:"Greenie: the 167-yarder. Closest on the green wins $2.",11:"Par 5 birdie bonus is back: $5 from each player for a birdie.",12:"Wolf hole: whoever's last on the leaderboard picks a partner. $2 a man.",13:"Bounce back: anyone who bogeyed the last hole and pars this one gets $1 from everyone.",14:"Putt for dough: closest first putt to the hole wins $2.",15:"Last greenie of the day: closest to the pin wins $3.",16:"Press: anyone down on the back nine can double the bet on the last two holes.",17:"18 is a 535-yard par 5. Low score on the hole wins $5. Loser buys the first round."};
 const notifOK=()=>('Notification' in window)&&Notification.permission==='granted';
 function askNotif(){if(!('Notification' in window)){toast('Alerts need the app on your home screen');return}Notification.requestPermission().then(p=>{track('notif:'+p);updNotifBtn();if(p==='granted')ping('Hole alerts are on','You will get the bet of the hole as you go.')})}
 function updNotifBtn(){const b=$('notif-btn');if(b&&notifOK()){b.textContent='🔔 Alerts on';b.classList.add('on')}}
@@ -242,8 +259,8 @@ const _rh2=renderHole;renderHole=function(){_rh2();showBet();renderSettle();updG
 const _bump=bump;bump=function(i,d){_bump(i,d);track('score')};
 
 // ---- Course geometry (OpenStreetMap), live wind, play plan, map ----
-const CC={lat:34.965,lon:-80.517};
-let HOLES={};try{HOLES=JSON.parse(localStorage.getItem('monroe-osm')||'{}')}catch(e){}
+const CC=TEE.wx;
+let HOLES={};try{HOLES=JSON.parse(localStorage.getItem('osm-'+TEE.id)||'{}')}catch(e){}
 let WIND=null,map=null,meDot=null,meAcc=null,holeLayer=null,shotLayer=null,osmTried={};
 S.drive=S.drive||230;
 function greenOf(h){return S.greens[h]||(HOLES[h+1]&&HOLES[h+1].green)||null}
@@ -252,10 +269,10 @@ const q='[out:json][timeout:20];way["golf"="hole"](around:2500,'+c.lat+','+c.lon
 fetch('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)}).then(r=>r.json()).then(j=>{
 const H={};(j.elements||[]).forEach(e=>{const n=parseInt(e.tags&&e.tags.ref,10);const g=e.geometry;if(!(n>=1&&n<=18)||!g||g.length<2||H[n])return;
 H[n]={tee:{lat:g[0].lat,lon:g[0].lon},green:{lat:g[g.length-1].lat,lon:g[g.length-1].lon},line:g.map(p=>[p.lat,p.lon])}});
-if(Object.keys(H).length>=9){HOLES=H;try{localStorage.setItem('monroe-osm',JSON.stringify(H))}catch(e){}track('osm:ok');updGreen();renderPlan();drawMap()}}).catch(()=>{})}
+if(Object.keys(H).length>=9){HOLES=H;try{localStorage.setItem('osm-'+TEE.id,JSON.stringify(H))}catch(e){}track('osm:ok');updGreen();renderPlan();drawMap()}}).catch(()=>{})}
 const DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 function loadWind(){fetch('https://api.weather.gov/points/'+CC.lat+','+CC.lon).then(r=>r.json()).then(j=>fetch(j.properties.forecastHourly)).then(r=>r.json()).then(j=>{
-const now=Date.now(),ps=j.properties.periods;const p=ps.find(x=>new Date(x.endTime)>Math.max(now,TEE.getTime()))||ps[0];
+const now=Date.now(),ps=j.properties.periods;const p=ps.find(x=>new Date(x.endTime)>Math.max(now,TEED.getTime()))||ps[0];
 const mph=parseInt(p.windSpeed,10)||0,i=DIRS.indexOf(p.windDirection);WIND={mph,dir:p.windDirection||'',deg:i<0?null:i*22.5,at:new Date(p.startTime),temp:p.temperature};renderPlan()}).catch(()=>{})}
 function bearing(a,b){const r=x=>x*Math.PI/180,y=Math.sin(r(b.lon-a.lon))*Math.cos(r(b.lat)),x=Math.cos(r(a.lat))*Math.sin(r(b.lat))-Math.sin(r(a.lat))*Math.cos(r(b.lat))*Math.cos(r(b.lon-a.lon));return(Math.atan2(y,x)*180/Math.PI+360)%360}
 function renderPlan(){const el=$('plan');if(!el)return;const h=S.hole,H=HOLES[h+1],y=Y[S.tee][h],par=PAR[h];let adj=0,wl='',aim='';
@@ -291,10 +308,54 @@ const top=(f,min)=>{const m=Math.max(...st.map(f));if(m<min)return null;const w=
 const lead=[...st].sort((a,b)=>a.t.tp-b.t.tp);const rows=[['Leader',lead[0].t.tp===lead[1].t.tp?'Tied at the top':lead[0].n+' ('+fmt(lead[0].t.tp,lead[0].t.n)+')'],['Most birdies',top(x=>x.b,1)],['Most pars',top(x=>x.par,1)],['Biggest blow-up hole',top(x=>x.worst,3)],['Longest marked shot',S.shots.length?Math.max(...S.shots.map(s=>s.d))+' yds':null]].filter(x=>x[1]);
 el.innerHTML=rows.map(x=>`<div class="row"><span>${x[0]}</span><b style="color:var(--or)">${x[1]}</b></div>`).join('')+`<div class="note">Through ${played} holes.</div>`}
 function shareCard(){const r=P.map((p,i)=>Object.assign({name:p.n},tot(i))).filter(x=>x.s).sort((a,b)=>a.tp-b.tp);if(!r.length){toast('Score a hole first');return}
-const txt='Friday Foursome · Monroe CC\n'+r.map((x,k)=>(k+1)+'. '+x.name+'  '+fmt(x.tp,1)+'  ('+x.s+')').join('\n')+'\n'+location.href;track('share');
+const txt=TEE.group+' · '+TEE.club+'\n'+r.map((x,k)=>(k+1)+'. '+x.name+'  '+fmt(x.tp,1)+'  ('+x.s+')').join('\n')+'\n'+location.href;track('share');
 if(navigator.share)navigator.share({text:txt}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast('Leaderboard copied'))}
 const _rh3=renderHole;renderHole=function(){_rh3();renderPlan();renderRecap();drawMap()};
 loadOSM(CC,'cc');loadWind();
+
+// ---- Fill the page from the tee time setup ----
+document.title=TEE.group+' · '+TEE.club;$('hd-g').textContent=TEE.group;
+$('hd-s').textContent=TEE.club+' · '+TEED.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})+' · '+TTIME;
+$('cd-note').textContent='Tee time '+TTIME+'. Range balls before, bragging rights after.';
+$('wh-c').textContent=TEE.club;$('wh-a').textContent=TEE.addr;$('wh-d').href='https://maps.google.com/?q='+encodeURIComponent(TEE.club+' '+TEE.addr);
+$('wh-p').textContent='Par '+PARTOT+' · 18 holes · '+Y[TEE.tee].reduce((a,b)=>a+b,0).toLocaleString()+' yds from the '+TEE.tee+' tees';
+$('wx-h').textContent=TDAY+' forecast';
+if(TEE.sponsor){$('sp-n').textContent=TEE.sponsor.name;$('sp-l').textContent=TEE.sponsor.line;$('sp-u').href=TEE.sponsor.url}
+
+// ---- Live card: every phone on this tee time shares one scorecard ----
+const RELAY='https://ntfy.sh/',TOPIC='teeup-tt-'+TEE.id+'-k4v9q2';
+S.ts=S.ts||{};S.resetTs=S.resetTs||0;
+let OUTQ=[];try{OUTQ=JSON.parse(localStorage.getItem(KEY+'-q'))||[]}catch(e){}
+const saveQ=()=>{try{localStorage.setItem(KEY+'-q',JSON.stringify(OUTQ))}catch(e){}};
+let ES=null,SYNC='off',RT=0,LASTK=0,FL=false;const SEEN=new Set();
+function setSync(x){SYNC=x;const e=$('sync'),q=OUTQ.length;e.className='sync'+(x==='on'&&!q?' on':'');
+e.textContent=x==='on'?(q?'Sending…':'● Live · scores sync to every phone'):q?'Saved on this phone · sends when signal is back':'Connecting to the live card…'}
+function pub(o){o.dv=DEV;o.ts=Date.now();o.u=Math.random().toString(36).slice(2,9);OUTQ.push(o);saveQ();flush();setSync(SYNC);return o.ts}
+async function flush(){if(FL||!OUTQ.length)return;FL=true;
+while(OUTQ.length){try{const r=await fetch(RELAY+TOPIC,{method:'POST',body:JSON.stringify(OUTQ[0])});if(!r.ok)throw 0;OUTQ.shift();saveQ()}catch(e){FL=false;setSync(SYNC);setTimeout(flush,8000);return}}
+FL=false;setSync(SYNC)}
+function blankCard(){S.scores=P.map(()=>Array(18).fill(0));S.ctp={};S.ts={};S.hole=0}
+function applyMsg(o,old){const mine=o.dv===DEV;
+if(o.t==='r'){if(S.resetTs>=o.ts)return;blankCard();S.resetTs=o.ts;save();renderHole();if(!old&&!mine)toast('Fresh card started');return}
+if(S.resetTs&&o.ts<S.resetTs)return;
+if(o.t==='b'){(o.s||[]).forEach(c=>{const i=c[0],h=c[1],v=c[2];if(!(i>=0&&i<P.length)||!(h>=0&&h<18)||!(v>=0&&v<=12))return;const k=i+'|'+h;if(S.ts[k]&&S.ts[k]>=o.ts)return;S.ts[k]=o.ts;
+if(S.scores[i][h]!==v){S.scores[i][h]=v;if(!old&&!mine&&v){const d=v-PAR[h];toast(P[i].n+' '+(d<=-2?'eagle 🦅':d===-1?'birdie 🐦':d===0?'par':v)+' on '+(h+1))}}})}
+if(o.t==='k'){const k='k|'+o.h;if(S.ts[k]&&S.ts[k]>=o.ts)return;S.ts[k]=o.ts;S.ctp[o.h]=(o.i>=0&&o.i<P.length)?o.i:null}
+save();renderHole()}
+function sub(){if(!('EventSource' in window))return;try{ES&&ES.close()}catch(e){}
+const es=ES=new EventSource(RELAY+TOPIC+'/sse?since=all');LASTK=Date.now();
+es.onopen=()=>{if(ES!==es)return;RT=0;LASTK=Date.now();setSync('on');flush()};
+es.addEventListener('keepalive',()=>{LASTK=Date.now()});
+es.onerror=()=>{if(ES!==es)return;setSync('off');if(es.readyState===2)setTimeout(()=>{if(ES===es)sub()},Math.min(30000,2000*++RT))};
+es.onmessage=e=>{LASTK=Date.now();let m,o;try{m=JSON.parse(e.data)}catch(x){return}if(m.event&&m.event!=='message')return;if(m.id){if(SEEN.has(m.id))return;SEEN.add(m.id)}
+try{o=JSON.parse(m.message)}catch(x){return}if(!o||typeof o!=='object')return;applyMsg(o,m.time<Date.now()/1000-90)}}
+setInterval(()=>{if(!document.hidden&&Date.now()-LASTK>130000)sub()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){sub();flush()}});
+window.addEventListener('online',()=>{sub();flush()});
+const _bump2=bump;bump=function(i,d){const h=S.hole;_bump2(i,d);S.ts[i+'|'+h]=pub({t:'b',s:[[i,h,S.scores[i][h]]]});save()};
+function setCtp(h,i){S.ctp[h]=S.ctp[h]===i?null:i;S.ts['k|'+h]=pub({t:'k',h,i:S.ctp[h]===null?-1:S.ctp[h]});save();renderGames()}
+let rsT=0;function resetAll(){if(Date.now()-rsT>4000){rsT=Date.now();toast('Tap again to clear every phone');return}rsT=0;blankCard();S.resetTs=pub({t:'r'});save();renderHole();toast('Fresh card started')}
+setTimeout(()=>{sub();flush()},300);
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 updNotifBtn();renderShots();
 renderPlayers();renderCourse();renderHole();

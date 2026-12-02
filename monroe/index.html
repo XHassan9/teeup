@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d0d0d"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d0d0d"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../icon-180.png">
 <title>Friday Foursome · Monroe CC</title>
 <meta name="description" content="Friday 8:50 AM at Monroe Country Club. Live scorecard, skins and closest to the pin.">
 <style>
@@ -51,7 +51,7 @@ td:first-child,th:first-child{text-align:left}
 input[type=text]{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--tx);font-size:15px}
 .note{font-size:12px;color:var(--mut);margin-top:8px}
 .wx{display:flex;gap:10px;overflow-x:auto}.wx div{min-width:120px;background:var(--card2);border-radius:12px;padding:10px;font-size:13px}.wx b{display:block;font-size:20px;color:var(--or)}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--or);color:#111;font-weight:800;padding:10px 16px;border-radius:99px;opacity:0;transition:.3s;z-index:9}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;font-size:14px;background:var(--or);color:#111;font-weight:800;padding:10px 16px;border-radius:99px;opacity:0;transition:.3s;z-index:9}
 .toast.show{opacity:1}
 footer{text-align:center;color:var(--mut);font-size:12px;margin:24px 0}
 footer b{color:var(--or);letter-spacing:.2em}
@@ -95,11 +95,31 @@ footer b{color:var(--or);letter-spacing:.2em}
 <div class="note">Par 3s highlighted. Those are your closest-to-the-pin holes.</div></div>
 </section>
 
+<section id="t-gps" class="tab">
+<div class="card"><h3>Shot tracker</h3>
+<div class="hole"><div><div class="sub">Last shot</div><div class="num" id="g-shot">–</div></div><div style="text-align:right"><div class="sub">To the green</div><div class="num" id="g-green" style="font-size:32px">–</div></div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="markBall()">📍 Mark my ball</button><button class="btn ghost" onclick="markGreen()">🚩 I'm on the green</button></div>
+<div class="note" id="g-note">Tap "Mark my ball" where you hit from, then again where it lands to see how far it went. Tap "I'm on the green" once per hole and the app remembers it, so next time you get live yards to the green.</div>
+<div class="note" id="g-acc"></div></div>
+<div class="card"><h3>Your drives</h3><div id="g-log" class="sub">No shots marked yet.</div></div>
+</section>
+
 <section id="t-games" class="tab">
+<div class="card"><h3>Bet of the hole</h3><div id="bet" style="font-size:17px;font-weight:600"></div>
+<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn ghost" id="notif-btn" onclick="askNotif()">🔔 Turn on hole alerts</button></div>
+<div class="note">A new side bet pops up every time you move to the next hole. Totally optional. Pride is also an acceptable currency.</div></div>
+<div class="card"><h3>Dollar a stroke</h3>
+<div class="chips" id="stake"></div><div id="settle" style="margin-top:8px"></div>
+<div class="note">Everyone plays everyone. You pay each player the stake for every stroke they beat you by, and they pay you the same.</div></div>
 <div class="card"><h3>Skins</h3><div id="skins"></div><div class="note">Low score on a hole wins the skin outright. Ties carry over.</div></div>
 <div class="card"><h3>Closest to the pin</h3><div id="ctp"></div></div>
 <div class="card"><h3>19th hole</h3><div class="sub">Final card gets posted here when the round wraps. Loser picks up the first round.</div></div>
 </section>
+
+<div class="card" style="margin-top:8px"><h3>Something off?</h3>
+<input type="text" id="fb" placeholder="Tell us what broke or what you'd add">
+<button class="btn" style="margin-top:8px" onclick="sendFb()">Send to TAZ</button>
+<div class="note">Beta feedback goes straight to the builder. Bugs get fixed before the next round.</div></div>
 
 <footer>Built with <b>TAZ</b><br>The real sales team experience · usetaz.com</footer>
 </div>
@@ -107,8 +127,9 @@ footer b{color:var(--or);letter-spacing:.2em}
 <nav><div>
 <button class="act" data-t="round"><i>⛳</i>Round</button>
 <button data-t="score"><i>✍️</i>Score</button>
+<button data-t="gps"><i>📍</i>GPS</button>
+<button data-t="games"><i>💰</i>Bets</button>
 <button data-t="course"><i>🗺️</i>Course</button>
-<button data-t="games"><i>💰</i>Games</button>
 </div></nav>
 <div class="toast" id="toast"></div>
 
@@ -164,6 +185,52 @@ const Q=["Dress code: collared shirt, open mind, low expectations on 18.","Offic
 let qi=Math.floor(Math.random()*Q.length);function quip(){qi=(qi+1)%Q.length;$('quip').textContent=Q[qi]}quip();
 const HQ={0:"Nice and easy opener. Nobody's warm yet, so nobody's judging.",1:"First par 3. Closest to the pin is on the line.",5:"Par 5. Long hitters, this is your moment. Everyone else, aim for the middle.",8:"Par 3 closer on the front. Bank the skin before the turn.",9:"Back nine. Hot dog first, then the 407-yarder.",11:"Longest hole on the back that isn't 18. Pace yourself.",17:"535 yards to glory. Somebody's buying.",};
 const _rh=renderHole;renderHole=function(){_rh();const n=HQ[S.hole];let el=$('hq');if(!el){el=document.createElement('div');el.id='hq';el.className='note';el.style.fontSize='14px';$('dots').after(el)}el.textContent=n||''};
+// ---- Usage audit: logs which features get used to the TAZ beta tracker ----
+const SB={u:'https://luxnuxwievwnjlmdresn.supabase.co',k:'sb_publishable_pr2V0ua7tA1myeQiF39cnA_o9cmWkSo'};
+let DEV;try{DEV=localStorage.getItem('mfdev')||('m'+Math.random().toString(36).slice(2,11));localStorage.setItem('mfdev',DEV)}catch(e){DEV='m'+Math.random().toString(36).slice(2,11)}
+function track(ev){try{fetch(SB.u+'/rest/v1/pings',{method:'POST',keepalive:true,headers:{apikey:SB.k,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({club:'monroe',device:DEV.slice(0,16),golfer:String(ev).slice(0,20),hole:S.hole,kind:'chk',t:new Date().toISOString()})}).catch(()=>{})}catch(e){}}
+window.addEventListener('error',e=>track('err:'+(e.message||'').slice(0,16)));
+track('open');
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>track('tab:'+b.dataset.t)));
+
+// ---- Feedback ----
+function sendFb(){const v=$('fb').value.trim();if(!v){toast('Type something first');return}track('feedback');
+location.href='mailto:xander@hassantranspo.com?subject='+encodeURIComponent('Friday Foursome app feedback')+'&body='+encodeURIComponent(v+'\n\n(Hole '+(S.hole+1)+', device '+DEV+')');$('fb').value='';toast('Thanks! Opening your email')}
+
+// ---- Bet of the hole + alerts ----
+const BETS={0:"First tee jitters: $1 a stroke on this hole only. Low score takes it.",1:"Greenie: hit the green and two-putt or better, collect $2 from everyone.",2:"Fairway finder: miss the fairway, owe $1 to the group pot.",3:"Par 5 birdie bonus: anyone who birdies gets $5 from each player.",4:"Sandy: up and down from a bunker pays $2 from each player.",5:"Long drive: longest ball in the fairway wins $2. Rough doesn't count.",6:"Three-putt tax: three-putt and you owe $1 to everyone.",7:"Partners: Xander and Raven vs. Dimitri and Brian, best ball, $2 a man.",8:"Greenie again: par 3 closer on the front. $2 to whoever's closest and makes par.",9:"The turn: grab a hot dog. Back-nine Nassau starts now, $5 a side.",10:"Greenie: the 167-yarder. Closest on the green wins $2.",11:"Par 5 birdie bonus is back: $5 from each player for a birdie.",12:"Wolf hole: whoever's last on the leaderboard picks a partner. $2 a man.",13:"Bounce back: anyone who bogeyed the last hole and pars this one gets $1 from everyone.",14:"Putt for dough: closest first putt to the hole wins $2.",15:"Last greenie of the day: closest to the pin wins $3.",16:"Press: anyone down on the back nine can double the bet on the last two holes.",17:"18 is a 535-yard par 5. Low score on the hole wins $5. Loser buys the first round."};
+const notifOK=()=>('Notification' in window)&&Notification.permission==='granted';
+function askNotif(){if(!('Notification' in window)){toast('Alerts need the app on your home screen');return}Notification.requestPermission().then(p=>{track('notif:'+p);updNotifBtn();if(p==='granted')ping('Hole alerts are on','You will get the bet of the hole as you go.')})}
+function updNotifBtn(){const b=$('notif-btn');if(b&&notifOK()){b.textContent='🔔 Alerts on';b.classList.add('on')}}
+function ping(t,body){try{if(notifOK()&&navigator.serviceWorker&&navigator.serviceWorker.controller){navigator.serviceWorker.ready.then(r=>r.showNotification(t,{body,icon:'../icon-192.png',tag:'hole'}))}else if(notifOK()){new Notification(t,{body,icon:'../icon-192.png'})}}catch(e){}}
+let lastBetHole=-1;
+function showBet(){const h=S.hole,txt=BETS[h];$('bet').textContent='Hole '+(h+1)+': '+txt;
+if(h!==lastBetHole&&lastBetHole!==-1){toast('💰 New bet on hole '+(h+1));ping('Hole '+(h+1)+' · Par '+PAR[h],txt)}lastBetHole=h}
+
+// ---- Dollar a stroke ----
+S.stake=S.stake||1;
+function renderSettle(){$('stake').innerHTML=[1,2,5].map(v=>`<span class="chip ${S.stake===v?'sel':''}" onclick="S.stake=${v};save();renderSettle();track('stake:${v}')">$${v}/stroke</span>`).join('');
+const net=P.map(()=>0);let holes=0;
+for(let h=0;h<18;h++){const sc=S.scores.map(r=>r[h]);if(sc.some(v=>!v))continue;holes++;
+for(let a=0;a<4;a++)for(let b=0;b<4;b++)if(a!==b)net[a]+=(sc[b]-sc[a])*S.stake}
+$('settle').innerHTML=holes?P.map((p,i)=>`<div class="row"><div class="p"><div class="av" style="background:${p.c}">${p.n[0]}</div><b>${p.n}</b></div><b class="${net[i]>0?'under':net[i]<0?'over':''}">${net[i]>0?'+':''}$${net[i]}</b></div>`).join('')+`<div class="note">Through ${holes} hole${holes>1?'s':''} where everyone has a score.</div>`:'<div class="sub">Starts once all four have a score on a hole.</div>'}
+
+// ---- GPS shot tracker ----
+S.greens=S.greens||{};S.shots=S.shots||[];let lastMark=null,here=null,watch=null;
+function yd(a,b){const R=6371000,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lon-a.lon);const q=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(q))*1.09361)}
+function startGps(){if(watch!==null||!navigator.geolocation)return;watch=navigator.geolocation.watchPosition(p=>{here={lat:p.coords.latitude,lon:p.coords.longitude};$('g-acc').textContent='GPS accuracy about '+Math.round(p.coords.accuracy*1.09)+' yds';updGreen()},e=>{$('g-acc').textContent='Turn on location for this site to use GPS.';track('gps:denied')},{enableHighAccuracy:true,maximumAge:3000})}
+function updGreen(){const g=S.greens[S.hole];$('g-green').textContent=(g&&here)?yd(here,g)+' yds':'–'}
+function markBall(){startGps();if(!here){toast('Finding you… try again in a sec');return}track('gps:mark');
+if(lastMark){const d=yd(lastMark,here);$('g-shot').textContent=d+' yds';S.shots.unshift({h:S.hole+1,d});S.shots=S.shots.slice(0,20);save();renderShots();toast(d>=250?'💣 '+d+' yards. Somebody call the long-drive tour.':d+' yards');lastMark=null}else{lastMark={...here};toast('Ball marked. Go find it and tap again.')}}
+function markGreen(){startGps();if(!here){toast('Finding you… try again in a sec');return}S.greens[S.hole]={...here};save();track('gps:green');toast('Green saved for hole '+(S.hole+1));updGreen()}
+function renderShots(){$('g-log').innerHTML=S.shots.length?S.shots.map(s=>`<div class="row"><span>Hole ${s.h}</span><b>${s.d} yds</b></div>`).join(''):'No shots marked yet.'}
+document.querySelector('nav button[data-t=gps]').addEventListener('click',startGps);
+
+// hook new pieces into hole changes and scoring
+const _rh2=renderHole;renderHole=function(){_rh2();showBet();renderSettle();updGreen()};
+const _bump=bump;bump=function(i,d){_bump(i,d);track('score')};
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+updNotifBtn();renderShots();
 renderPlayers();renderCourse();renderHole();
 </script>
 </body></html>

@@ -2,6 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d0d0d"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <title>Friday Foursome · Monroe CC</title>
 <meta name="description" content="Friday 8:50 AM at Monroe Country Club. Live scorecard, skins and closest to the pin.">
 <style>
@@ -55,6 +56,10 @@ input[type=text]{width:100%;padding:10px 12px;border-radius:10px;border:1px soli
 .toast.show{opacity:1}
 footer{text-align:center;color:var(--mut);font-size:12px;margin:24px 0}
 footer b{color:var(--or);letter-spacing:.2em}
+#map{height:340px;border-radius:12px;background:#111;z-index:0}
+.wind{display:flex;align-items:center;gap:12px}.wind .ar{width:44px;height:44px;border-radius:50%;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;font-size:22px;color:var(--or);flex:none}
+.plays{font-size:26px;font-weight:900;color:var(--or)}
+.spon{border-color:#4a3a2b}
 </style></head><body>
 <div class="app">
 <header><div class="taz">TAZ · BETA</div><h1>Friday Foursome</h1><div class="sub">Monroe Country Club · Friday, Dec 4 · 8:50 AM</div></header>
@@ -75,6 +80,8 @@ footer b{color:var(--or);letter-spacing:.2em}
 <a class="btn" href="https://maps.google.com/?q=Monroe+Country+Club+1680+Pageland+Hwy+Monroe+NC" target="_blank" rel="noopener">Directions</a></div>
 <div class="row"><div>Par 72 · 18 holes · 6,276 yds from the whites</div></div></div>
 
+<div class="card spon"><h3>19th hole</h3><div class="row"><div><b>Graham Street Pub &amp; Patio</b><div class="sub">Uptown Charlotte · potential sponsor of this round</div></div><a class="btn ghost" href="https://grahamstnc.com" target="_blank" rel="noopener">Visit</a></div><div class="note">Sponsor spot preview. Your logo, your offer, in front of every golfer in the group.</div></div>
+
 <div class="card"><h3>Friday forecast</h3><div class="wx" id="wx"><div>Loading the latest forecast…</div></div>
 <div class="note">Live from the National Weather Service. Rain is in the early forecast, so check back Thursday.</div></div>
 </section>
@@ -83,9 +90,11 @@ footer b{color:var(--or);letter-spacing:.2em}
 <div class="card"><div class="hole"><div><div class="sub">Hole</div><div class="num" id="h-num">1</div></div>
 <div style="text-align:right"><div class="sub">Par <b id="h-par" style="color:var(--tx)">4</b></div><div class="sub" id="h-yds">359 yds</div></div></div>
 <div class="dots" id="dots"></div></div>
+<div class="card" id="plan"></div>
 <div class="card" id="entry"></div>
 <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn ghost" style="flex:1" onclick="go(-1)">‹ Prev</button><button class="btn" style="flex:1" onclick="go(1)">Next hole ›</button></div>
 <div class="card lb"><h3>Leaderboard</h3><div id="lb"></div></div>
+<button class="btn ghost" style="width:100%;margin-bottom:8px" onclick="shareCard()">📤 Share the leaderboard</button>
 <div class="note">Beta: one scorekeeper per group keeps the card on their phone. Live shared scoring is coming.</div>
 </section>
 
@@ -96,6 +105,7 @@ footer b{color:var(--or);letter-spacing:.2em}
 </section>
 
 <section id="t-gps" class="tab">
+<div class="card"><h3>Course map</h3><div id="map"></div><div class="note" id="map-note">Your blue dot shows up once location is on. Orange lines are your marked shots.</div></div>
 <div class="card"><h3>Shot tracker</h3>
 <div class="hole"><div><div class="sub">Last shot</div><div class="num" id="g-shot">–</div></div><div style="text-align:right"><div class="sub">To the green</div><div class="num" id="g-green" style="font-size:32px">–</div></div></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="markBall()">📍 Mark my ball</button><button class="btn ghost" onclick="markGreen()">🚩 I'm on the green</button></div>
@@ -113,7 +123,7 @@ footer b{color:var(--or);letter-spacing:.2em}
 <div class="note">Everyone plays everyone. You pay each player the stake for every stroke they beat you by, and they pay you the same.</div></div>
 <div class="card"><h3>Skins</h3><div id="skins"></div><div class="note">Low score on a hole wins the skin outright. Ties carry over.</div></div>
 <div class="card"><h3>Closest to the pin</h3><div id="ctp"></div></div>
-<div class="card"><h3>19th hole</h3><div class="sub">Final card gets posted here when the round wraps. Loser picks up the first round.</div></div>
+<div class="card"><h3>Round awards</h3><div id="recap" class="sub">Awards show up once a few holes are scored.</div></div>
 </section>
 
 <div class="card" style="margin-top:8px"><h3>Something off?</h3>
@@ -133,6 +143,7 @@ footer b{color:var(--or);letter-spacing:.2em}
 </div></nav>
 <div class="toast" id="toast"></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 const P=[{n:'Xander',c:'#ff7a1a'},{n:'Dimitri',c:'#ffd166'},{n:'Brian',c:'#7cc6fe'},{n:'Raven',c:'#b8f2a0'}];
 const PAR=[4,3,4,5,4,5,4,4,3,4,3,5,4,4,4,3,4,5];
@@ -218,10 +229,10 @@ $('settle').innerHTML=holes?P.map((p,i)=>`<div class="row"><div class="p"><div c
 // ---- GPS shot tracker ----
 S.greens=S.greens||{};S.shots=S.shots||[];let lastMark=null,here=null,watch=null;
 function yd(a,b){const R=6371000,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lon-a.lon);const q=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(q))*1.09361)}
-function startGps(){if(watch!==null||!navigator.geolocation)return;watch=navigator.geolocation.watchPosition(p=>{here={lat:p.coords.latitude,lon:p.coords.longitude};$('g-acc').textContent='GPS accuracy about '+Math.round(p.coords.accuracy*1.09)+' yds';updGreen()},e=>{$('g-acc').textContent='Turn on location for this site to use GPS.';track('gps:denied')},{enableHighAccuracy:true,maximumAge:3000})}
-function updGreen(){const g=S.greens[S.hole];$('g-green').textContent=(g&&here)?yd(here,g)+' yds':'–'}
+function startGps(){if(watch!==null||!navigator.geolocation)return;watch=navigator.geolocation.watchPosition(p=>{here={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};onHere();$('g-acc').textContent='GPS accuracy about '+Math.round(p.coords.accuracy*1.09)+' yds';updGreen()},e=>{$('g-acc').textContent='Turn on location for this site to use GPS.';track('gps:denied')},{enableHighAccuracy:true,maximumAge:3000})}
+function updGreen(){const g=greenOf(S.hole);$('g-green').textContent=(g&&here)?yd(here,g)+' yds':'–'}
 function markBall(){startGps();if(!here){toast('Finding you… try again in a sec');return}track('gps:mark');
-if(lastMark){const d=yd(lastMark,here);$('g-shot').textContent=d+' yds';S.shots.unshift({h:S.hole+1,d});S.shots=S.shots.slice(0,20);save();renderShots();toast(d>=250?'💣 '+d+' yards. Somebody call the long-drive tour.':d+' yards');lastMark=null}else{lastMark={...here};toast('Ball marked. Go find it and tap again.')}}
+if(lastMark){const d=yd(lastMark,here);$('g-shot').textContent=d+' yds';S.shots.unshift({h:S.hole+1,d,a:lastMark,b:{...here}});S.shots=S.shots.slice(0,20);save();renderShots();toast(d>=250?'💣 '+d+' yards. Somebody call the long-drive tour.':d+' yards');lastMark=null}else{lastMark={...here};toast('Ball marked. Go find it and tap again.')}}
 function markGreen(){startGps();if(!here){toast('Finding you… try again in a sec');return}S.greens[S.hole]={...here};save();track('gps:green');toast('Green saved for hole '+(S.hole+1));updGreen()}
 function renderShots(){$('g-log').innerHTML=S.shots.length?S.shots.map(s=>`<div class="row"><span>Hole ${s.h}</span><b>${s.d} yds</b></div>`).join(''):'No shots marked yet.'}
 document.querySelector('nav button[data-t=gps]').addEventListener('click',startGps);
@@ -229,6 +240,61 @@ document.querySelector('nav button[data-t=gps]').addEventListener('click',startG
 // hook new pieces into hole changes and scoring
 const _rh2=renderHole;renderHole=function(){_rh2();showBet();renderSettle();updGreen()};
 const _bump=bump;bump=function(i,d){_bump(i,d);track('score')};
+
+// ---- Course geometry (OpenStreetMap), live wind, play plan, map ----
+const CC={lat:34.965,lon:-80.517};
+let HOLES={};try{HOLES=JSON.parse(localStorage.getItem('monroe-osm')||'{}')}catch(e){}
+let WIND=null,map=null,meDot=null,meAcc=null,holeLayer=null,shotLayer=null,osmTried={};
+S.drive=S.drive||230;
+function greenOf(h){return S.greens[h]||(HOLES[h+1]&&HOLES[h+1].green)||null}
+function loadOSM(c,tag){if(Object.keys(HOLES).length>=9||osmTried[tag])return;osmTried[tag]=1;
+const q='[out:json][timeout:20];way["golf"="hole"](around:2500,'+c.lat+','+c.lon+');out geom tags;';
+fetch('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)}).then(r=>r.json()).then(j=>{
+const H={};(j.elements||[]).forEach(e=>{const n=parseInt(e.tags&&e.tags.ref,10);const g=e.geometry;if(!(n>=1&&n<=18)||!g||g.length<2||H[n])return;
+H[n]={tee:{lat:g[0].lat,lon:g[0].lon},green:{lat:g[g.length-1].lat,lon:g[g.length-1].lon},line:g.map(p=>[p.lat,p.lon])}});
+if(Object.keys(H).length>=9){HOLES=H;try{localStorage.setItem('monroe-osm',JSON.stringify(H))}catch(e){}track('osm:ok');updGreen();renderPlan();drawMap()}}).catch(()=>{})}
+const DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+function loadWind(){fetch('https://api.weather.gov/points/'+CC.lat+','+CC.lon).then(r=>r.json()).then(j=>fetch(j.properties.forecastHourly)).then(r=>r.json()).then(j=>{
+const now=Date.now(),ps=j.properties.periods;const p=ps.find(x=>new Date(x.endTime)>Math.max(now,TEE.getTime()))||ps[0];
+const mph=parseInt(p.windSpeed,10)||0,i=DIRS.indexOf(p.windDirection);WIND={mph,dir:p.windDirection||'',deg:i<0?null:i*22.5,at:new Date(p.startTime),temp:p.temperature};renderPlan()}).catch(()=>{})}
+function bearing(a,b){const r=x=>x*Math.PI/180,y=Math.sin(r(b.lon-a.lon))*Math.cos(r(b.lat)),x=Math.cos(r(a.lat))*Math.sin(r(b.lat))-Math.sin(r(a.lat))*Math.cos(r(b.lat))*Math.cos(r(b.lon-a.lon));return(Math.atan2(y,x)*180/Math.PI+360)%360}
+function renderPlan(){const el=$('plan');if(!el)return;const h=S.hole,H=HOLES[h+1],y=Y[S.tee][h],par=PAR[h];let adj=0,wl='',aim='';
+if(WIND&&WIND.deg!==null&&WIND.mph>0&&H){const rel=(WIND.deg-bearing(H.tee,H.green))*Math.PI/180,head=Math.cos(rel)*WIND.mph,cross=Math.sin(rel)*WIND.mph;
+adj=Math.round(y*(head>0?head*0.01:head*0.005));wl=head>3?'into you':head<-3?'helping':'across';
+if(Math.abs(cross)>=6)aim=cross>0?' Wind is off the right, so aim a touch right.':' Wind is off the left, so aim a touch left.'}
+const plays=y+adj,d=S.drive;let tip;
+if(par===3)tip='Club for '+plays+', not the number on the card. Middle of the green wins closest to the pin more often than the flag does.';
+else{const left=plays-d;if(par===4)tip=left<60?'Driver runs out of room here. A fairway wood leaves a full wedge in.':'A '+d+'-yard drive leaves about '+left+' in.';
+else tip=left>230?'Three-shot hole. A '+d+'-yard drive, then lay up to about 100 out.':'A '+d+'-yard drive leaves about '+left+'. Reachable in two from the fairway.'}
+const w=WIND?`<div class="wind"><div class="ar">${WIND.deg===null?'·':`<span style="display:inline-block;transform:rotate(${WIND.deg+180}deg)">↑</span>`}</div><div><b>${WIND.mph} mph${WIND.dir?' from the '+WIND.dir:''}</b>${wl?' · '+wl:''}<div class="sub">${WIND.at>new Date()?'Forecast for '+WIND.at.toLocaleString([], {weekday:'short',hour:'numeric'}):'Right now'} · ${WIND.temp}°</div></div></div>`:'<div class="sub">Wind loading…</div>';
+el.innerHTML=`<h3>Play plan · hole ${h+1}</h3>${w}<div class="row"><div><div class="sub">Plays like</div><div class="plays">${plays} yds</div></div><div class="sub" style="text-align:right">Card ${y}${adj?(adj>0?' · +':' · ')+adj+' wind':''}</div></div><div style="font-weight:600">${tip}${aim}</div>
+<div class="chips" style="margin-top:10px">${[200,230,260].map(v=>`<span class="chip ${S.drive===v?'sel':''}" onclick="S.drive=${v};save();renderPlan()">I drive ${v}</span>`).join('')}</div>
+<div class="note">${H?'Wind adjustment is a rule of thumb (about 1% per mph into, half that helping). Hole direction from OpenStreetMap.':'Wind direction per hole turns on once the course map loads on this phone.'}</div>`}
+function initMap(){if(map||!window.L)return;map=L.map('map',{zoomControl:false,attributionControl:true}).setView([CC.lat,CC.lon],16);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagery © Esri'}).addTo(map);
+holeLayer=L.layerGroup().addTo(map);shotLayer=L.layerGroup().addTo(map);drawMap()}
+function drawMap(){if(!map)return;holeLayer.clearLayers();shotLayer.clearLayers();const H=HOLES[S.hole+1],g=greenOf(S.hole);
+if(H)L.polyline(H.line,{color:'#fff',weight:2,dashArray:'6 8',opacity:.8}).addTo(holeLayer);
+if(g)L.circleMarker([g.lat,g.lon],{radius:8,color:'#fff',weight:2,fillColor:'#3ccf7a',fillOpacity:1}).bindTooltip('Hole '+(S.hole+1)+' green').addTo(holeLayer);
+S.shots.forEach(s=>{if(!s.a||!s.b)return;L.polyline([[s.a.lat,s.a.lon],[s.b.lat,s.b.lon]],{color:'#ff7a1a',weight:3}).bindTooltip(s.d+' yds').addTo(shotLayer);L.circleMarker([s.b.lat,s.b.lon],{radius:4,color:'#ff7a1a',fillOpacity:1}).addTo(shotLayer)});
+if(lastMark)L.circleMarker([lastMark.lat,lastMark.lon],{radius:6,color:'#fff',fillColor:'#ffd166',fillOpacity:1}).addTo(shotLayer);
+if(H)map.fitBounds(L.latLngBounds(H.line).pad(.15));else if(here)map.setView([here.lat,here.lon],17);
+$('map-note').textContent=H?'Dashed line is hole '+(S.hole+1)+' tee to green. Orange lines are your marked shots.':'Your blue dot shows up once location is on. Orange lines are your marked shots.'}
+function onHere(){if(!Object.keys(HOLES).length)loadOSM(here,'gps');if(!map)return;
+if(!meDot){meAcc=L.circle([here.lat,here.lon],{radius:here.acc||0,color:'#2f8cff',weight:1,fillOpacity:.12}).addTo(map);meDot=L.circleMarker([here.lat,here.lon],{radius:7,color:'#fff',weight:2,fillColor:'#2f8cff',fillOpacity:1}).addTo(map);if(!HOLES[S.hole+1])map.setView([here.lat,here.lon],17)}
+else{meDot.setLatLng([here.lat,here.lon]);meAcc.setLatLng([here.lat,here.lon]).setRadius(here.acc||0)}}
+document.querySelector('nav button[data-t=gps]').addEventListener('click',()=>{initMap();setTimeout(()=>{map&&map.invalidateSize();drawMap()},60)});
+const _mb=markBall;markBall=function(){_mb();drawMap()};const _mg=markGreen;markGreen=function(){_mg();drawMap()};
+function renderRecap(){const el=$('recap');if(!el)return;const played=PAR.filter((_,h)=>S.scores.every(r=>r[h]>0)).length;if(played<3){el.textContent='Awards show up once a few holes are scored.';return}
+const st=P.map((p,i)=>{let b=0,par=0,worst=0;for(let h=0;h<18;h++){const v=S.scores[i][h];if(!v)continue;const d=v-PAR[h];if(d<0)b++;if(d===0)par++;if(d>worst)worst=d}return{n:p.n,b,par,worst,t:tot(i)}});
+const top=(f,min)=>{const m=Math.max(...st.map(f));if(m<min)return null;const w=st.filter(x=>f(x)===m);return w.length===1?w[0].n+' ('+m+')':null};
+const lead=[...st].sort((a,b)=>a.t.tp-b.t.tp);const rows=[['Leader',lead[0].t.tp===lead[1].t.tp?'Tied at the top':lead[0].n+' ('+fmt(lead[0].t.tp,lead[0].t.n)+')'],['Most birdies',top(x=>x.b,1)],['Most pars',top(x=>x.par,1)],['Biggest blow-up hole',top(x=>x.worst,3)],['Longest marked shot',S.shots.length?Math.max(...S.shots.map(s=>s.d))+' yds':null]].filter(x=>x[1]);
+el.innerHTML=rows.map(x=>`<div class="row"><span>${x[0]}</span><b style="color:var(--or)">${x[1]}</b></div>`).join('')+`<div class="note">Through ${played} holes.</div>`}
+function shareCard(){const r=P.map((p,i)=>Object.assign({name:p.n},tot(i))).filter(x=>x.s).sort((a,b)=>a.tp-b.tp);if(!r.length){toast('Score a hole first');return}
+const txt='Friday Foursome · Monroe CC\n'+r.map((x,k)=>(k+1)+'. '+x.name+'  '+fmt(x.tp,1)+'  ('+x.s+')').join('\n')+'\n'+location.href;track('share');
+if(navigator.share)navigator.share({text:txt}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast('Leaderboard copied'))}
+const _rh3=renderHole;renderHole=function(){_rh3();renderPlan();renderRecap();drawMap()};
+loadOSM(CC,'cc');loadWind();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 updNotifBtn();renderShots();
 renderPlayers();renderCourse();renderHole();

@@ -6,7 +6,7 @@
 <meta name="description" content="Friday Dec 4 · 8:50 AM at Monroe Country Club. Live leaderboard, skins, closest to the pin, side bets and a caddie crew with opinions.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="TeeUp by TAZ">
 <meta property="og:title" content="⛳ Friday Foursome · Monroe CC · Fri 8:50 AM">
-<meta property="og:description" content="Xander, Dimitri, Brian and Raven. Live scores, skins, closest to the pin and trash talk. Tap to join the card.">
+<meta property="og:description" content="Xander, Dimitri, Brian and Mark. Live scores, skins, closest to the pin and trash talk. Tap to join the card.">
 <meta property="og:url" content="https://xhassan9.github.io/teeup/monroe/">
 <meta property="og:image" content="https://xhassan9.github.io/teeup/monroe/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://xhassan9.github.io/teeup/monroe/og.png">
@@ -188,9 +188,9 @@ nav button{min-height:58px;font-size:11px}nav button b{font-size:22px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>window.addEventListener('error',function(){if(window.__g)return;window.__g=1;var b=document.createElement('button');b.textContent='🛠 Something went wrong. Tap here to fix the app.';b.style.cssText='position:fixed;left:12px;right:12px;bottom:96px;z-index:99;padding:16px;border:0;border-radius:12px;background:#165c3a;color:#fff;font:700 17px sans-serif';b.onclick=function(){try{Object.keys(localStorage).forEach(function(k){if(/^teeup-round-/.test(k)&&!/-out$/.test(k))localStorage.removeItem(k)})}catch(e){}location.replace(location.pathname+location.search)};(document.body||document.documentElement).appendChild(b)});</script>
 <script>
-const H=[{"d": "2026-12-04", "p": [["Xander", ""], ["Dimitri", ""], ["Brian", ""], ["Raven", ""]]}];
+const H=[{"d": "2026-12-04", "p": [["Xander", ""], ["Dimitri", ""], ["Brian", ""], ["Mark", ""]]}];
 const GEO="";
-const P0=[{"name":"Xander","hcp":0,"rounds":0,"tee":"8:50"},{"name":"Dimitri","hcp":0,"rounds":0,"tee":"8:50"},{"name":"Brian","hcp":0,"rounds":0,"tee":"8:50"},{"name":"Raven","hcp":0,"rounds":0,"tee":"8:50"}];
+const P0=[{"name":"Xander","hcp":0,"rounds":0,"tee":"8:50"},{"name":"Dimitri","hcp":0,"rounds":0,"tee":"8:50"},{"name":"Brian","hcp":0,"rounds":0,"tee":"8:50"},{"name":"Mark","hcp":0,"rounds":0,"tee":"8:50"}];
 const PAR=[4,3,4,5,4,5,4,4,3,4,3,5,4,4,4,3,4,5], SI=Array(18).fill(0), KPH=[1,8,10,15]; // Monroe Country Club card. Stroke index not loaded yet.
 const PARTOT=PAR.reduce((a,b)=>a+b,0);
 const TEES=[ // yardages from the Monroe scorecard used in the Friday Foursome app
@@ -1004,7 +1004,7 @@ const TT_SEEN=new Set(TT.map(x=>x.u));let TTES=null,TTRT=0,TTon=false;
 const BAD=['fuck','shit','bitch','cunt','cock','dick','pussy','slut','whore','fag','retard','nigg','asshole','bastard','motherf','twat','wank','prick'];
 function clean(t){let x=String(t||'').slice(0,160);BAD.forEach(w=>{x=x.replace(new RegExp(w+'\\w*','gi'),m=>'⛳'.repeat(Math.min(4,Math.max(3,Math.round(m.length/2)))))});return x}
 const TT_PICKS=['Your swing looks like a divorce.','I\'ve seen better drives in a parking lot.','Bring cash. I don\'t take excuses.','Bring your wallet. And a tissue.','I have been practicing. Be afraid.','Loser buys breakfast. And lunch.','My handicap is my honesty.','Skins are mine. Already spent them.','See you on the range. Bring a helmet.'];
-const TT_DEMO=[['Brian','I have been practicing. Be afraid.'],['Dimitri','Brian practicing is how the geese got hurt last time.'],['Raven','Loser buys breakfast. I like the big platter.'],['Xander','I built the app. The app says I win.'],['Brian','The app also said it would rain. Fraud.'],['Dimitri','Somebody tell Raven the fairway is the short grass.']];
+const TT_DEMO=[['Brian','I have been practicing. Be afraid.'],['Dimitri','Brian practicing is how the geese got hurt last time.'],['Mark','Loser buys breakfast. I like the big platter.'],['Xander','I built the app. The app says I win.'],['Brian','The app also said it would rain. Fraud.'],['Dimitri','Somebody tell Mark the fairway is the short grass.']];
 function ttSave(){lsS('teeup-mcc-tt',JSON.stringify(TT.slice(0,60)))}
 function ttAdd(o){if(!o||!o.u||TT_SEEN.has(o.u))return false;if(typeof o.x!=='string'||typeof o.n!=='string')return false;TT_SEEN.add(o.u);TT.push({u:o.u,n:o.n.slice(0,30),x:clean(o.x),ts:+o.ts||Date.now()});TT.sort((a,b)=>b.ts-a.ts);TT=TT.slice(0,60);ttSave();return true}
 function ttSub(){if(!LIVE||!('EventSource' in window))return;try{TTES&&TTES.close()}catch(e){}const es=TTES=new EventSource(TT_RELAY+TT_TOPIC+'/sse?since=7d');

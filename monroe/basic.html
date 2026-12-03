@@ -156,7 +156,7 @@ const TEE={
  addr:'1680 Pageland Hwy, Monroe, NC 28112',
  when:'2026-12-04T08:50:00-05:00',        // tee time
  wx:{lat:34.965,lon:-80.517},             // course location for forecast, wind and map
- players:[{n:'Xander',c:'#ff7a1a'},{n:'Dimitri',c:'#ffd166'},{n:'Brian',c:'#7cc6fe'},{n:'Raven',c:'#b8f2a0'}],
+ players:[{n:'Xander',c:'#ff7a1a'},{n:'Dimitri',c:'#ffd166'},{n:'Brian',c:'#7cc6fe'},{n:'Mark',c:'#b8f2a0'}],
  par:[4,3,4,5,4,5,4,4,3,4,3,5,4,4,4,3,4,5],
  tees:{Blue:[381,149,335,451,388,467,409,409,196,440,200,519,410,452,379,205,380,574],White:[359,140,328,447,364,456,395,394,185,407,167,471,355,388,347,180,358,535],Gold:[355,132,322,423,345,380,315,365,177,375,160,446,331,359,323,165,335,490],Red:[244,111,278,362,251,365,310,324,102,320,98,350,310,300,291,133,259,399]},
  tee:'White',
@@ -209,7 +209,7 @@ const dn=TEED.toLocaleDateString('en-US',{weekday:'long'}),all=j.properties.peri
 $('wx').innerHTML=per.map(p=>`<div>${p.name}<b>${p.temperature}°</b>${p.shortForecast}${p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value!=null?'<br>Rain '+p.probabilityOfPrecipitation.value+'%':''}</div>`).join('')
 }).catch(()=>{$('wx').innerHTML='<div>Forecast unavailable right now. <a href="https://forecast.weather.gov/MapClick.php?lat='+TEE.wx.lat+'&lon='+TEE.wx.lon+'" target="_blank" rel="noopener">Check NWS</a></div>'});
 
-const Q=["Dress code: collared shirt, open mind, low expectations on 18.","Official rule: if it rains, we call it \"links conditions\" and keep playing.","Mulligans are free on the first tee and on any hole Brian says is \"playing long.\"","Raven, welcome. The group's handicaps are self-reported and wildly optimistic.","Dimitri has been told the fairway is the short grass. We'll see.","Hole 18 is a 535-yard par 5. Bring snacks.","The leaderboard is live. So is the judgment.","Four par 3s, four chances to win closest to the pin and talk about it until Christmas.","Loser buys the first round. Winner buys nothing and says \"good game\" with a straight face.","Your phone keeps the card. Your ego keeps the excuses."];
+const Q=["Dress code: collared shirt, open mind, low expectations on 18.","Official rule: if it rains, we call it \"links conditions\" and keep playing.","Mulligans are free on the first tee and on any hole Brian says is \"playing long.\"","Mark, welcome. The group's handicaps are self-reported and wildly optimistic.","Dimitri has been told the fairway is the short grass. We'll see.","Hole 18 is a 535-yard par 5. Bring snacks.","The leaderboard is live. So is the judgment.","Four par 3s, four chances to win closest to the pin and talk about it until Christmas.","Loser buys the first round. Winner buys nothing and says \"good game\" with a straight face.","Your phone keeps the card. Your ego keeps the excuses."];
 let qi=Math.floor(Math.random()*Q.length);function quip(){qi=(qi+1)%Q.length;$('quip').textContent=Q[qi]}quip();
 const HQ={0:"Nice and easy opener. Nobody's warm yet, so nobody's judging.",1:"First par 3. Closest to the pin is on the line.",5:"Par 5. Long hitters, this is your moment. Everyone else, aim for the middle.",8:"Par 3 closer on the front. Bank the skin before the turn.",9:"Back nine. Hot dog first, then the 407-yarder.",11:"Longest hole on the back that isn't 18. Pace yourself.",17:"535 yards to glory. Somebody's buying.",};
 const _rh=renderHole;renderHole=function(){_rh();const n=HQ[S.hole];let el=$('hq');if(!el){el=document.createElement('div');el.id='hq';el.className='note';el.style.fontSize='14px';$('dots').after(el)}el.textContent=n||''};

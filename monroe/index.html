@@ -3,7 +3,14 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Monroe CC">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20512%20512%27%3E%3Crect%20width%3D%27512%27%20height%3D%27512%27%20rx%3D%2796%27%20fill%3D%27%23165c3a%27/%3E%3Ccircle%20cx%3D%27256%27%20cy%3D%27256%27%20r%3D%27170%27%20fill%3D%27%23fff%27%20stroke%3D%27%23c9a23f%27%20stroke-width%3D%2716%27/%3E%3Ctext%20x%3D%27256%27%20y%3D%27330%27%20text-anchor%3D%27middle%27%20font-family%3D%27Georgia%2Cserif%27%20font-weight%3D%27700%27%20font-size%3D%27230%27%20fill%3D%27%23165c3a%27%3ET%3C/text%3E%3C/svg%3E"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#165c3a"><title>Friday Foursome · Monroe CC</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="description" content="Friday Dec 4 · 8:50 AM at Monroe Country Club. Live leaderboard, skins, closest to the pin, side bets and a caddie crew with opinions.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TeeUp by TAZ">
+<meta property="og:title" content="⛳ Friday Foursome · Monroe CC · Fri 8:50 AM">
+<meta property="og:description" content="Xander, Dimitri, Brian and Raven. Live scores, skins, closest to the pin and trash talk. Tap to join the card.">
+<meta property="og:url" content="https://xhassan9.github.io/teeup/monroe/">
+<meta property="og:image" content="https://xhassan9.github.io/teeup/monroe/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://xhassan9.github.io/teeup/monroe/og.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -101,11 +108,34 @@ header{padding-top:calc(10px + env(safe-area-inset-top))}.two>*{min-width:0}
 }
 input,select,textarea{font-size:16px!important}.iosarrow{position:fixed;bottom:4px;left:50%;transform:translateX(-50%);z-index:60;font:900 40px sans-serif;color:#0a64d6;animation:bob 1s ease-in-out infinite;pointer-events:none}@keyframes bob{50%{transform:translate(-50%,8px)}}
 
+
+#getapp{border:0;border-radius:99px;background:#ffd34d;color:#111;font:800 13px 'Fira Sans',sans-serif;padding:8px 12px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 0 #b8860b}
+.crew-fab{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(100px + env(safe-area-inset-bottom));z-index:60;width:62px;height:62px;border-radius:50%;border:3px solid #ffd34d;background:#fff;padding:0;cursor:pointer;box-shadow:0 4px 14px #0005;animation:crewbob 3s ease-in-out infinite}
+.crew-fab svg{width:100%;height:100%;display:block;border-radius:50%}
+.crew-fab b{position:absolute;top:-8px;left:-10px;background:#165c3a;color:#ffd34d;font:800 10px 'Fira Sans';padding:3px 6px;border-radius:99px;white-space:nowrap}
+@keyframes crewbob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-4deg)}}
+.crew-say{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(86px,calc(env(safe-area-inset-right) + 86px));bottom:calc(100px + env(safe-area-inset-bottom));z-index:61;display:flex;gap:10px;align-items:flex-end;animation:crewin .35s cubic-bezier(.2,1.4,.4,1)}
+.crew-say .face{flex:none;width:70px;height:70px;border-radius:50%;background:#fff;border:3px solid #ffd34d;box-shadow:0 4px 14px #0005;overflow:hidden}
+.crew-say .face svg{width:100%;height:100%;display:block}
+.crew-say .crew-bub{position:relative;background:#fff;color:#111;border:2px solid #111;border-radius:18px 18px 18px 4px;padding:10px 14px;font:600 16px/1.35 'Fira Sans',sans-serif;box-shadow:4px 4px 0 #111;max-width:420px}
+.crew-say .crew-bub small{display:block;font:800 11px 'Fira Sans';letter-spacing:.06em;text-transform:uppercase;color:#165c3a;margin-bottom:3px}
+.crew-say.talk .face svg .mouth{animation:yap .18s steps(2) infinite}
+@keyframes yap{50%{transform:scaleY(.35)}}
+@keyframes crewin{from{transform:translateY(30px) scale(.8);opacity:0}}
+.crew-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.crew-row button{border:2px solid var(--line);background:#fff;border-radius:14px;padding:10px;cursor:pointer;text-align:center;font:inherit}
+.crew-row button svg{width:78px;height:78px;display:block;margin:0 auto 6px;border-radius:50%}
+.crew-row button b{display:block}.crew-row button span{font-size:13px;color:var(--mut)}
+.inst-sheet{position:fixed;inset:0;z-index:80;background:#000a;display:flex;align-items:flex-end;justify-content:center}
+.inst-sheet>div{background:var(--bg);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px max(16px,env(safe-area-inset-left)) calc(16px + env(safe-area-inset-bottom))}
+body.tvm .crew-fab,body.tvm .crew-say{display:none}
+@media (prefers-reduced-motion:reduce){.crew-fab,.crew-say,.crew-say.talk .face svg .mouth{animation:none}}
+#gname{white-space:nowrap}@media(max-width:480px){header h1{font-size:20px!important}header .yrs{font-size:10px}}
 .lmap{width:100%;border-radius:12px;background:#1d3a26;z-index:0}.lm-ic{background:none;border:0}.lm-ic span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;font:800 12px 'Fira Sans',sans-serif;border:2px solid #fff;box-shadow:0 1px 4px #0008}
 .lm-hole span{background:#111;color:#fff}.lm-hole.p3 span{background:var(--mar)}.lm-hole.sel span{background:#ffd34d;color:#111}.lm-grp span{background:#ffd34d;color:#111;border-color:#111;animation:lmp 1.9s infinite}.lm-yd span{color:#111;font-size:10px;border-color:#111}.lm-meas span{background:#ffd34d;color:#111;border-color:#111}.lm-flag{font-size:22px;line-height:28px;text-align:center}
 @keyframes lmp{0%,100%{box-shadow:0 0 0 0 #ffd34daa}50%{box-shadow:0 0 0 10px #ffd34d00}}
 </style></head><body>
-<header><div class="crest">M</div><div><h1><span id="gname">Friday Foursome</span> <span class="yrs">FRI · 8:50</span></h1><div class="sub" id="sub"></div></div><button id="bell" onclick="go('nt')" aria-label="Alerts">🔔<b id="bub"></b></button><span class="live"><i></i><span id="lv">LIVE</span></span></header>
+<header><div class="crest">M</div><div><h1><span id="gname">Friday Foursome</span> <span class="yrs">FRI · 8:50</span></h1><div class="sub" id="sub"></div></div><button id="getapp" onclick="openInstall()" aria-label="Get the app">📲 App</button><button id="bell" onclick="go('nt')" aria-label="Alerts">🔔<b id="bub"></b></button><span class="live"><i></i><span id="lv">LIVE</span></span></header>
 <nav id="nav"></nav>
 <div class="tick" aria-label="Live ticker"><div id="tk"></div></div>
 <div id="cond"></div>
@@ -151,7 +181,7 @@ function skins(){const out=[],tot={};let carry=0,used=0;P().forEach(p=>tot[p.id]
  return{out,tot,used,carry}}
 let GSNAP=[];
 function vLB(){GSNAP=groups();const R=rows(),sk=skins(),sp=split(),kpw={};Object.keys(S.kp).forEach(h=>{if(S.kp[h].pid)(kpw[S.kp[h].pid]=kpw[S.kp[h].pid]||[]).push(+h+1)});
- return`${dayBoard(false)}${finalCard()}<div class="seg"><button class="${S.view==='net'?'on':''}" onclick="S.view='net';draw()">Net</button><button class="${S.view==='gross'?'on':''}" onclick="S.view='gross';draw()">Gross</button></div>
+ return`${dayBoard(false)}${finalCard()}${crewCard()}<div class="seg"><button class="${S.view==='net'?'on':''}" onclick="S.view='net';draw()">Net</button><button class="${S.view==='gross'?'on':''}" onclick="S.view='gross';draw()">Gross</button></div>
  <div class="two"><div class="card"><h2>Overall — ${S.view}</h2><div class="lb hd"><span></span><span>Player</span><span class="n">Thru</span><span class="n">Score</span><span class="n">To par</span></div>
  ${R.map((r,i)=>{const k=S.view==='net'?r.np:r.gp,sc=S.view==='net'?r.net:r.g;return`<div class="lb ${i===0&&r.n?'lead':''}"><span class="pos">${r.n&&i<3?['🥇','🥈','🥉'][i]:i+1}</span><div class="nm"><b style="cursor:pointer" title="Open round review" onclick="S.me='${r.p.id}';go('me')">${r.p.name} <span style="font-size:12px;color:var(--mar)">›</span></b>${r.p.nick?`<span class="nick">“${esc(r.p.nick)}”</span>`:''}<span>HCP ${r.p.hcp||'—'}</span><div class="chips">${(g=>g?`<span class="chip" style="background:#fff3c4;color:#5c4400">📍 ${g.done?'Clubhouse':'Hole '+(g.h+1)}</span>`:'')(GSNAP.find(g=>g.ps.some(x=>x.id===r.p.id)))}${S.cfg.fun&&r.n&&i===R.length-1&&R.length>3?'<span class="chip">🚃 caboose — plenty of golf left</span>':''}${r.p.rounds<S.cfg.thresh?'<span class="chip new">newcomer</span>':''}${sk.tot[r.p.id]?`<span class="chip skin">💰 ${sk.tot[r.p.id]} skin${sk.tot[r.p.id]>1?'s':''}</span>`:''}${(kpw[r.p.id]||[]).map(h=>`<span class="chip kp">🎯 #${h}</span>`).join('')}</div></div><span class="n" style="color:var(--mut)">${r.n}</span><span class="n">${r.n?sc:'–'}</span><span class="n big ${k<0?'under':k>0?'over':''}">${r.n?vp(k):'–'}</span></div>`}).join('')}</div>
  <div>${liveCard()}${funCard()}<div class="card"><h2>Prize pool · ${money(pot())}</h2><div class="row"><span>Overall 1st / 2nd / 3rd</span><span class="money">${money(sp.ov*.5)} / ${money(sp.ov*.3)} / ${money(sp.ov*.2)}</span></div>
@@ -583,7 +613,7 @@ let timer=null;function auto(){clearInterval(timer);if(!S.auto)return;timer=setI
 const fmtT=m=>{const h=Math.floor(m/60)%24,mm=Math.floor(m%60);return`${(h+11)%12+1}:${String(mm).padStart(2,'0')} ${h<12?'AM':'PM'}`};
 function head(){document.getElementById('sub').textContent=`${P().length} players · ${P().reduce((a,p)=>a+thru(p),0)} scores in · pot ${money(pot())}`;
  document.getElementById('bub').outerHTML=`<b id="bub" class="${S.unread?'bub':''}" style="position:absolute;top:-6px;right:-6px">${S.unread?Math.min(S.unread,99):''}</b>`;document.getElementById('gname').textContent=S.cfg.group||'Friday Foursome';document.documentElement.style.setProperty('--mar',S.cfg.accent||'#165c3a');document.getElementById('cond').innerHTML=condBar();document.getElementById('lv').textContent=S.sim&&!S.sim.done?'⏱ '+fmtT(S.sim.clock):S.sim&&S.sim.done?'FINAL':'LIVE'}
-const go=t=>{S.tab=t;if(t==='nt')S.unread=0;save();draw();scrollTo(0,0)};
+let go=t=>{S.tab=t;if(t==='nt')S.unread=0;save();draw();scrollTo(0,0)};
 // ===== LIVE ROUND SYNC (TeeUp by TAZ) =====
 // Each posted hole goes to a shared relay (ntfy.sh) and every phone listens, so the board is the
 // same everywhere and a foursome gets a buzz when their hole is posted. Scores are also kept on
@@ -845,7 +875,7 @@ function installCard(){if(STANDALONE()||S.instHide===ROUND+'|'+new Date().getHou
  const share='<span style="display:inline-block;border:2px solid #0a64d6;color:#0a64d6;border-radius:6px;padding:0 6px;font-weight:800">⬆︎ Share</span>';
  let body;
  if(IOS&&INAPP)body=step(1,'Tap the <b>•••</b> or <b>compass</b> button and choose <b>Open in Safari</b>.')+step(2,'Then follow the steps that show up there.');
- else if(IOS&&OTHER_IOS)body=step(1,'Copy this link and open it in <b>Safari</b> (the blue compass app).')+`<div class="src">xhassan9.github.io/teeup</div>`;
+ else if(IOS&&OTHER_IOS)body=step(1,'Copy this link and open it in <b>Safari</b> (the blue compass app).')+`<div class="src">xhassan9.github.io/teeup/monroe</div>`;
  else if(IOS&&CRIOS)body=step(1,`Tap ${share} at the <b>top right</b>, next to the web address.`)+step(2,'Scroll down and tap <b>Add to Home Screen</b>.')+step(3,'Tap <b>Add</b>. Then open the app from your home screen.');
  else if(IOS)body=step(1,`Tap ${share} at the <b>bottom</b> of the screen.`)+step(2,'Scroll down and tap <b>Add to Home Screen</b> ➕.')+step(3,'Tap <b>Add</b> (top right). Then open <b>Friday Foursome</b> from your home screen.');
  else if(BIP)body=`<button class="btn" style="font-size:18px;padding:16px" onclick="BIP.prompt();BIP.userChoice.finally(()=>{BIP=null;draw()})">📲 Install the app</button><div class="src" style="margin-top:6px">One tap. It goes on your home screen like any other app.</div>`;
@@ -859,6 +889,50 @@ function draw(){const V={lb:vLB,sk:vSK,kp:vKP,sc:vSC,mo:vMO,co:vCO,px:vPX,ph:vPH
  document.getElementById('app').innerHTML=(LIVE&&S.tab==='lb'?installCard()+joinBanner():'')+(LIVE&&!S.meSet&&S.tab!=='og'&&S.tab!=='jn'?whoCard():'')+(LIVE&&S.meSet&&S.tab!=='og'?photoCard():'')+(par?`<button class="back" onclick="go('${par}')">← Back to ${par==='gm'?'Games':'More'}</button>`:'')+V[S.tab]();
  const bub={gm:S.bets.filter(b=>b.st==='open').length,mr:PH.filter(p=>p.st==='pending').length};
  document.getElementById('nav').innerHTML=NAV.map(t=>`<button class="${(par||S.tab)===t[0]?'on':''}" onclick="go('${t[0]}')"><b>${t[1]}</b>${t[2]}${bub[t[0]]?`<span class="nb">${bub[t[0]]}</span>`:''}</button>`).join('')}
-const _drawRaw=draw;draw=function(){_drawRaw();mountMaps()};
+const _drawRaw=draw;draw=function(){_drawRaw();mountMaps();crewFab();headApp()};
+// ================= THE CADDIE CREW (PG-13 golf humor) =================
+const CREW=[
+ {n:'Divot Dave',r:'Caddie · 40 years of bad advice',svg:`<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#cfe9d6"/><path d="M14 46 Q50 6 86 46 Z" fill="#c8b48a"/><rect x="8" y="42" width="84" height="9" rx="4" fill="#a8946a"/><circle cx="50" cy="62" r="28" fill="#e8b48f"/><circle cx="40" cy="58" r="3.4" fill="#222"/><circle cx="60" cy="58" r="3.4" fill="#222"/><path d="M32 70 Q41 63 50 69 Q59 63 68 70 Q60 76 50 72 Q40 76 32 70Z" fill="#5a3b22"/><ellipse class="mouth" cx="50" cy="79" rx="6" ry="3.5" fill="#7a2a1f" style="transform-origin:50px 79px"/><circle cx="23" cy="64" r="5" fill="#e8b48f"/><circle cx="77" cy="64" r="5" fill="#e8b48f"/><path d="M38 50 l8 2 M62 50 l-8 2" stroke="#5a3b22" stroke-width="3" stroke-linecap="round"/></svg>`},
+ {n:'Sandy Traps',r:'Rules official · zero chill',svg:`<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#fde2e4"/><path d="M70 40 Q92 55 84 84 Q76 70 70 60Z" fill="#7a4a2a"/><circle cx="50" cy="60" r="27" fill="#a5714f"/><path d="M22 44 Q50 30 78 44 L80 50 Q50 40 20 50Z" fill="#e0457b"/><path d="M18 49 Q50 42 82 49 L92 53 Q50 46 8 53Z" fill="#c2185b"/><rect x="29" y="54" width="18" height="10" rx="4" fill="#111"/><rect x="53" y="54" width="18" height="10" rx="4" fill="#111"/><rect x="46" y="57" width="8" height="2.5" fill="#111"/><path class="mouth" d="M41 74 Q50 82 59 74 Q50 77 41 74Z" fill="#7a2a1f" style="transform-origin:50px 76px"/><circle cx="33" cy="70" r="3" fill="#e57399" opacity=".5"/><circle cx="67" cy="70" r="3" fill="#e57399" opacity=".5"/></svg>`},
+ {n:'Fore-Eyes Fred',r:'Course marshal · has seen things',svg:`<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#dbe7f8"/><circle cx="50" cy="62" r="28" fill="#f1c9a5"/><path d="M20 50 Q22 26 50 26 Q80 26 82 46 L88 50 Q60 42 20 50Z" fill="#6b7a8f"/><path d="M26 34 h48 M24 40 h54 M40 27 v20 M58 27 v20" stroke="#4a5568" stroke-width="2"/><circle cx="39" cy="60" r="9" fill="#fff" stroke="#222" stroke-width="3"/><circle cx="61" cy="60" r="9" fill="#fff" stroke="#222" stroke-width="3"/><circle cx="40" cy="61" r="4" fill="#222"/><circle cx="62" cy="61" r="4" fill="#222"/><path d="M48 60 h4" stroke="#222" stroke-width="3"/><path class="mouth" d="M38 76 Q50 86 62 76Z" fill="#7a2a1f" style="transform-origin:50px 79px"/><path d="M40 76 h20" stroke="#fff" stroke-width="2.5"/><path d="M24 70 q-6 -2 -4 8 M76 70 q6 -2 4 8" stroke="#ddd" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`},
+ {n:'Tee-Bo',r:'The ball · has been through a lot',svg:`<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#fff3c4"/><path d="M44 84 L56 84 L52 98 L48 98Z" fill="#e0457b"/><circle cx="50" cy="50" r="34" fill="#fff" stroke="#c9c9c9" stroke-width="2"/><g fill="#e6e6e6"><circle cx="34" cy="34" r="3"/><circle cx="46" cy="28" r="3"/><circle cx="60" cy="30" r="3"/><circle cx="70" cy="40" r="3"/><circle cx="28" cy="48" r="3"/><circle cx="72" cy="56" r="3"/><circle cx="32" cy="66" r="3"/><circle cx="64" cy="72" r="3"/></g><ellipse cx="41" cy="48" rx="5" ry="7" fill="#222"/><ellipse cx="59" cy="48" rx="5" ry="7" fill="#222"/><circle cx="43" cy="45" r="2" fill="#fff"/><circle cx="61" cy="45" r="2" fill="#fff"/><path d="M34 38 l10 4 M66 38 l-10 4" stroke="#222" stroke-width="3" stroke-linecap="round"/><ellipse class="mouth" cx="50" cy="64" rx="8" ry="6" fill="#7a2a1f" style="transform-origin:50px 64px"/><path d="M58 70 q8 4 6 10" stroke="#9bd1f5" stroke-width="3" fill="none"/></svg>`}];
+const fn=n=>String(n||'Somebody').split(' ')[0],anyP=()=>fn(pick(P()).name);
+const QS_={
+ birdie:['Who are you and what did you do with {n}?','{n} with a birdie. Somebody check the pencil.','That putt had no business going in, {n}. None.','Birdie! {n} is going to tell this story at Thanksgiving. Twice.','{n} just made a birdie and is already walking like he owns the place.'],
+ eagle:['EAGLE? {n}, blink twice if the course is paying you.','Eagle. {n}, buy a lottery ticket on the way home.'],
+ ace:['HOLE IN ONE! {n} is buying. That is the law.','I have caddied 40 years and I am crying. {n}, you beautiful idiot.'],
+ par:['Par. Boring, but your therapist would be proud, {n}.','Par for {n}. Steady. Like a minivan.','{n} makes par and acts like he cured something.'],
+ bogey:['Bogey. The national bird of Friday golf.','One over, {n}. Respectable. Barely.','{n} with a bogey. Not mad, just disappointed.'],
+ double:['{n}, the course called. It wants an apology.','A double for {n}. That ball is in witness protection now.','{n} took the scenic route. Bring snacks next time.','That was not a golf swing, {n}. That was a cry for help.'],
+ snow:['An {v}? {n}, that is not a score, that is a zip code.','{n} built a snowman. In December. Festive.','Even the geese looked away, {n}.'],
+ skin:['Cha-ching. {n} just bought himself a hot dog with your money.','{n} takes the skin. Pay the man and try not to cry.'],
+ kp:['Closest to the pin! Measure twice, brag forever, {n}.'],
+ idle:['Hydrate. Beer counts. (It does not.)','If you can\'t hit it straight, hit it with confidence.','The ball does not care how much you paid for that driver.','It\'s not a lost ball. It\'s a donation to the woods.','A shank is just a slice with ambition.','Grip it and rip it. Then go find it.','The worst day of golf still beats answering emails.','Mulligans are a state of mind. A wrong one.','{a} has been "working on his short game" since 2019.','{a}\'s ball has more frequent flyer miles than he does.','Somebody tell {a} the fairway is the short grass.','{a} swings like he\'s swatting a hornet. Respect.','Golf is a good walk with a lot of swearing.','Keep your head down. Your score is embarrassing anyway.','{a} says he\'s "just here for the vibes." His scorecard agrees.','Rule one: whoever loses the skins buys the first round.','Raise your hand if you\'ve blamed your shoes today.','The cart girl is not your therapist, {a}.','Talk all you want. The scorecard is listening.'],
+ tab:{co:['Course map\'s up. Try not to visit the water.','Tap a hole. I\'ll tell you where everyone\'s ball went. Mostly left.'],sc:['Write it down honestly. I have eyes everywhere.','Pencil whipping is a crime in this foursome.'],gm:['Gambling on golf? In this economy?','Side bets: the reason friendships end on 16.'],mr:['You found the More tab. Overachiever.']},
+ roast:['{n}, your swing has more moving parts than a lawn mower.','{n} plays golf like he\'s mad at the grass.','{n}, I\'ve seen better contact at a middle school dance.','{n} has a great short game. Every shot is short.','{n} calls it a fade. The rest of us call it a slice with a publicist.','{n}\'s range finder just asked for a raise.','{n}, the trees know you by name.','{n} practices every day. You can tell by how little it helps.']};
+let CR={last:0,t:0,i:0,on:false};
+function crewSay(kind,ctx,force){if(!S.cfg.fun&&!force)return;const now=Date.now();if(!force&&now-CR.last<9000)return;CR.last=now;
+ const pool=kind==='tab'?(QS_.tab[ctx.t]||[]):QS_[kind];if(!pool||!pool.length)return;let line=pick(pool);
+ line=line.replace(/\{n\}/g,esc(fn(ctx&&ctx.n))).replace(/\{v\}/g,ctx&&ctx.v||'').replace(/\{a\}/g,esc(anyP()));
+ const c=CREW[(ctx&&ctx.c!=null)?ctx.c:(CR.i=(CR.i+1+Math.floor(Math.random()*2))%CREW.length)];
+ let el=document.getElementById('crewSay');if(el)el.remove();el=document.createElement('div');el.id='crewSay';el.className='crew-say talk';el.setAttribute('role','status');
+ el.innerHTML=`<div class="face">${c.svg}</div><div class="crew-bub"><small>${c.n}</small>${line}</div>`;el.onclick=()=>el.remove();document.body.appendChild(el);
+ setTimeout(()=>el.classList.remove('talk'),Math.min(3200,900+line.length*28));clearTimeout(CR.t);CR.t=setTimeout(()=>{el.style.transition='opacity .4s';el.style.opacity=0;setTimeout(()=>el.remove(),450)},6500)}
+function crewTap(){const me=S.meSet&&myName?myName():null;crewSay(Math.random()<.45&&P().length?'roast':'idle',{n:me||pick(P()).name},true)}
+function crewCard(){return S.cfg.fun?`<div class="card"><h2>🎙️ The Caddie Crew</h2><div class="mut" style="margin-bottom:10px">They watch every score. They have opinions. Tap one to get roasted.</div><div class="crew-row">${CREW.map((c,i)=>`<button onclick="crewSay('roast',{n:pick(P()).name,c:${i}},true)">${c.svg}<b>${c.n}</b><span>${c.r}</span></button>`).join('')}</div><div class="src" style="margin-top:8px">PG-13 trash talk. Turn the crew off on Setup with the fun switch.</div></div>`:''}
+function crewFab(){let b=document.getElementById('crewFab');if(!S.cfg.fun){if(b)b.remove();return}if(!b){b=document.createElement('button');b.id='crewFab';b.className='crew-fab';b.setAttribute('aria-label','Hear from the caddie crew');b.onclick=crewTap;document.body.appendChild(b)}b.innerHTML=CREW[0].svg+'<b>Talk to me</b>'}
+const _evCrew=ev;ev=function(p,h,v){_evCrew(p,h,v);if(!p||v==null)return;const d=v-PAR[h],c={n:p.name,v};
+ if(v===1)crewSay('ace',c,true);else if(d<=-2)crewSay('eagle',c,true);else if(d===-1)crewSay('birdie',c);else if(v>=8)crewSay('snow',c);else if(d>=2)crewSay('double',c);else if(d===1&&Math.random()<.4)crewSay('bogey',c);else if(d===0&&Math.random()<.3)crewSay('par',c);
+ if(holeDone(h)){const o=skins().out.find(x=>x.h===h);if(o&&!o.tie)setTimeout(()=>crewSay('skin',{n:o.w.name},true),7000)}};
+const _goCrew=go;go=function(t){_goCrew(t);if(Math.random()<.35)setTimeout(()=>crewSay('tab',{t}),500)};
+setInterval(()=>{if(!document.hidden&&S.tab!=='tv'&&Math.random()<.5)crewSay('idle',{})},150000);
+setTimeout(()=>crewSay('idle',{c:0}),6000);
+// ================= GET THE APP =================
+function openInstall(){if(STANDALONE()){crewSay('idle',{},true);return}let w=document.getElementById('instSheet');if(w)w.remove();w=document.createElement('div');w.id='instSheet';w.className='inst-sheet';w.onclick=e=>{if(e.target===w)w.remove()};
+ const hide=S.instHide;S.instHide='';let body=installCard();S.instHide=hide;
+ if(!body)body=`<div class="card"><h2>📲 Put the app on your phone</h2><div class="mut" style="font-size:17px">Open this link on your phone: <b>xhassan9.github.io/teeup/monroe</b>. Then tap <b>Share → Add to Home Screen</b> on iPhone, or <b>⋮ → Install app</b> on Android.</div></div>`;
+ w.innerHTML=`<div>${body}<button class="btn alt" style="margin-top:4px" onclick="document.getElementById('instSheet').remove()">Close</button></div>`;document.body.appendChild(w)}
+function headApp(){const g=document.getElementById('getapp');if(g)g.hidden=STANDALONE()}
+
 addEventListener('resize',()=>{if(S.tab==='sc')draw()});draw();loadOSM(CC);
 </script></body></html>

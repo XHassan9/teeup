@@ -140,6 +140,18 @@ body.tvm .crew-fab,body.tvm .crew-say,body.crew-on .crew-fab,body.tab-sc .crew-f
 .tt-m{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.tt-b{min-width:0;overflow-wrap:anywhere}
 .lm-ppl span{border-color:#fff!important}.lm-ring span{background:#0009;color:#fff;border:0;font-size:10px;box-shadow:none}.geo-t{background:#f1f8f3;border:1px solid #cfe3d6;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 
+
+.fly{position:fixed;inset:0;z-index:90;background:#07140d;display:flex;flex-direction:column}
+.fly-map{flex:1;min-height:0;background:#0c2a1b}
+.fly-hd{position:absolute;top:0;left:0;right:0;z-index:5;padding:calc(12px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-left)) 26px;background:linear-gradient(#000c,#0000);color:#fff;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+.fly-hd b{font:800 30px Georgia,serif;display:block}.fly-hd span{font:700 14px 'Fira Sans';color:#ffd34d;letter-spacing:.08em}
+.fly-hd button{pointer-events:auto;border:0;border-radius:50%;width:44px;height:44px;background:#fff;color:#111;font-size:20px;cursor:pointer}
+.fly-ft{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:30px max(12px,env(safe-area-inset-left)) calc(14px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000d 40%);color:#fff}
+.fly-cap{display:flex;gap:10px;align-items:flex-end;margin-bottom:12px}.fly-cap .face{flex:none;width:64px;height:64px;border-radius:50%;overflow:hidden;border:3px solid #ffd34d;background:#fff}.fly-cap .face svg{width:100%;height:100%;display:block}
+.fly-cap .txt{background:#fff;color:#111;border-radius:18px 18px 18px 4px;padding:10px 14px;font:600 17px/1.35 'Fira Sans';min-height:48px;flex:1}
+.fly-cap .txt small{display:block;font:800 11px 'Fira Sans';letter-spacing:.06em;color:#165c3a;text-transform:uppercase}
+.fly.talk .face svg .mouth{animation:yap .18s steps(2) infinite}
+.fly-ctl{display:flex;gap:8px}.fly-ctl button{flex:1;border:0;border-radius:14px;padding:13px 8px;font:800 14px 'Fira Sans';cursor:pointer;background:#ffffff26;color:#fff;min-height:48px}.fly-ctl button.on{background:#ffd34d;color:#111}
 /* --- polish pass --- */
 body{background:#f1efe8}.card{border-radius:18px;border-color:#e6e2d8;box-shadow:0 1px 0 #fff inset,0 6px 18px #1b2a1f14;padding:18px}
 .card h2{letter-spacing:.06em}.btn,.pill,.cd-btn{transition:transform .08s ease,filter .15s}.btn:active,.pill:active,.cd-btn:active,.qa button:active{transform:scale(.97);filter:brightness(.95)}
@@ -335,7 +347,7 @@ function geoFix(p){const c=p.coords,f={ll:[c.latitude,c.longitude],acc:c.accurac
  ME.pos={ll,acc:c.accuracy,ts:f.ts,t:new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};ME.err='';locShare();
  if(!Object.keys(HOLES).length&&mD(ME.pos.ll,[CC.lat,CC.lon])<4000)loadOSM({lat:ME.pos.ll[0],lon:ME.pos.ll[1]});gpsPaint()}
 function gpsPaint(){if(S.tab!=='co'&&S.tab!=='lb')return;const h=meOn()&&Object.keys(HOLES).length?nearHoleLL(ME.pos.ll):null;
- if(!GP.on||GP.h!==h||(S.tab==='co'&&!document.getElementById('rf'))){GP.on=true;GP.h=h;if(h!=null&&!S.rfLock)S.hsel=h;draw();return}
+ if(!GP.on||GP.h!==h||(S.tab==='co'&&!document.getElementById('rf'))){const moved=GP.on&&GP.h!==h;GP.on=true;GP.h=h;if(h!=null&&!S.rfLock)S.hsel=h;draw();if(moved)flyAutoMaybe(h);return}
  rfPaint();LMAPS.forEach(m=>{if(!m._dot||!meOn())return;m._dot.setLatLng(ME.pos.ll);m._acc.setLatLng(ME.pos.ll).setRadius(ME.pos.acc||0);if(m._meLine&&m._g)m._meLine.setLatLngs([ME.pos.ll,m._g])});const w=document.getElementById('whoBox');if(w)w.innerHTML=whoWhere()}
 async function wakeOn(){try{if(ME.on&&ME.mode==='live'&&'wakeLock' in navigator&&!document.hidden)WL=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakeOn()});
@@ -1073,12 +1085,49 @@ function rfInner(){const h=S.hsel,par=PAR[h],on=meOn(),has=hasH(h),auto=!S.rfLoc
   ${pl?`<div class="rf-row"><span>🌬️ ${WIND.mph} mph ${WIND.dir} · ${pl.txt}</span><b>plays ${y.c+pl.adj}</b></div>`:WIND?`<div class="rf-row"><span>🌬️ ${WIND.mph} mph ${WIND.dir}</span><b>${WIND.temp}°</b></div>`:''}
   <div class="rf-row"><span>GPS <span class="rf-acc ${cls}">±${acc} yds</span></span><span>${cls==='b'?'Weak signal. Step away from trees.':ME.pos.t}</span></div>`}
  const shots=(S.shots||[]).filter(x=>x.h===h);
- return top+mid+`<div class="rf-btns"><button class="alt" onclick="markBall()">🏌️ Mark my ball</button>${ME.on?'<button class="alt" onclick="gpsOff()">Turn GPS off</button>':''}</div>${S.rfMsg?`<div class="rf-row"><b>${esc(S.rfMsg)}</b><span>${shots.length?'This hole: '+shots.map(x=>x.d).join(', '):''}</span></div>`:''}<div class="rf-note">${on&&has?'Screen stays awake while GPS is live. Wind math is a rule of thumb.':'GPS stays on this phone unless you choose to share your dot.'}</div>`}
+ return top+mid+`<div class="rf-btns"><button onclick="flyOpen(${h})">🎬 Flyover + caddie tip</button><button class="alt" onclick="markBall()">🏌️ Mark my ball</button>${ME.on?'<button class="alt" onclick="gpsOff()">Turn GPS off</button>':''}</div>${S.rfMsg?`<div class="rf-row"><b>${esc(S.rfMsg)}</b><span>${shots.length?'This hole: '+shots.map(x=>x.d).join(', '):''}</span></div>`:''}<div class="rf-note">${on&&has?'Screen stays awake while GPS is live. Wind math is a rule of thumb.':'GPS stays on this phone unless you choose to share your dot.'}</div>`}
 function rfCard(){return`<div class="rf" id="rf">${rfInner()}</div>`}
 function rfPaint(){const e=document.getElementById('rf');if(e)e.innerHTML=rfInner()}
 function qaRow(){return`<div class="qa"><button onclick="go('sc')"><i>✏️</i>Score</button><button onclick="go('co')"><i>📍</i>GPS</button><button onclick="const e=document.getElementById('ttBox');e&&e.scrollIntoView({behavior:'smooth',block:'start'})"><i>🗣️</i>Trash talk</button><button onclick="go('gm')"><i>🎲</i>Games</button></div>`}
 function installSlim(){if(STANDALONE()||S.instHide===ROUND)return'';return`<div class="slim"><b>📲 Put this on your home screen</b><button onclick="openInstall()">Show me</button><button class="x" aria-label="Dismiss" onclick="S.instHide=ROUND;save();draw()">✕</button></div>`}
 setTimeout(loadWind,1500);
+
+// ================= HOLE FLYOVER + TALKING CADDIE =================
+let FLY=null;
+function dogleg(h){const H=HOLES[h+1];if(!H||H.only||H.line.length<3)return'';const p=H.line,d=((brg(p[p.length-2],p[p.length-1])-brg(p[0],p[1])+540)%360)-180;return Math.abs(d)<18?'':d>0?'right':'left'}
+function flyScript(h){const par=PAR[h],y=TEES[1].y[h],tee=TEES[1].n,H=HOLES[h+1],dl=dogleg(h),L=[];
+ L.push(`Hole ${h+1}. Par ${par}. ${y} yards from the ${tee} tees.`);
+ if(par===3){L.push(pick(['One swing. No excuses. Closest to the pin is live, so somebody is about to get paid.','Par three. The only hole where your tee shot is also your approach, so try to hit the planet.']));L.push(y>=175?'It is a long one. Take one more club than your ego wants.':'Aim for the fat part of the green and let the flag come to you.')}
+ else if(par===4){L.push(y<340?pick(['Short par four. You do not need the driver. You will hit the driver anyway.','Short one. Leave yourself a full wedge instead of an awkward half swing you have never practiced.']):y>400?pick(['Long par four. Bogey is not a crime here. Double is a misdemeanor.','This one is a grown man hole. Fairway first, hero shots later.']):pick(['Straightforward par four. Fairway, green, two putts. You know, like on TV.','Find the short grass and you are in business. Find the trees and you are in timeout.']))}
+ else{L.push(pick(['Par five. Three smart shots beat two stupid ones. I know which you are picking.','Par five. Nobody is watching, so lay up like an adult.']));if(y>=520)L.push('It is a long walk. Pace yourself and hydrate. Beer does not count. Mostly.')}
+ if(dl)L.push(`It bends to the ${dl}, so favor the ${dl==='left'?'right':'left'} side off the tee for the angle.`);
+ if(WIND&&WIND.mph>=5){let w=`Wind is ${WIND.mph} miles an hour out of the ${(WIND.dir||'').split('').map(c=>({N:'north',S:'south',E:'east',W:'west'}[c]||c)).join(' ')}.`;if(H&&!H.only&&WIND.deg!=null){const rel=(WIND.deg-brg(H.line[0],H.g))*Math.PI/180,head=Math.cos(rel)*WIND.mph;w+=head>3?' That is in your face, so club up.':head<-3?' That is at your back. Enjoy the free yards.':' That is across, so start it into the wind.'}L.push(w)}
+ L.push(pick(['Pick a target. Commit. Swing easy. And remember, the crew is watching.','Whatever happens, act like you meant it.','Loser of this hole carries the shame to the next tee.','Graham Street Pub is waiting either way. Hit it.']));return L}
+function flyOpen(h){flyClose();const c=CREW[Math.floor(Math.random()*CREW.length)],el=document.createElement('div');el.className='fly';el.id='fly';
+ el.innerHTML=`<div class="fly-hd"><div><span>FLYOVER · ${hasH(h)&&!HOLES[h+1].only?'TEE TO GREEN':hasH(h)?'GREEN PINNED':'NOT MAPPED YET'}</span><b>Hole ${h+1} · Par ${PAR[h]}</b></div><button onclick="flyClose()" aria-label="Close flyover">✕</button></div><div class="fly-map" id="flyMap"></div>
+ <div class="fly-ft"><div class="fly-cap"><div class="face">${c.svg}</div><div class="txt"><small>${c.n}</small><span id="flyTxt">Here we go.</span></div></div>
+ <div class="fly-ctl"><button id="flyV" class="${S.flyMute?'':'on'}" onclick="flyVoice()">${S.flyMute?'🔇 Voice off':'🔊 Voice on'}</button><button onclick="flyOpen(${h})">↻ Replay</button><button class="${S.flyAuto?'on':''}" onclick="S.flyAuto=!S.flyAuto;save();this.classList.toggle('on');this.textContent=S.flyAuto?'Auto on each tee ✓':'Auto on each tee'">${S.flyAuto?'Auto on each tee ✓':'Auto on each tee'}</button></div></div>`;
+ document.body.appendChild(el);FLY={h,i:0,lines:flyScript(h),t:0,m:null,alive:true};S.flySeen=S.flySeen||{};S.flySeen[h]=1;save();
+ if(window.L){const m=FLY.m=L.map('flyMap',{zoomControl:false,attributionControl:true,dragging:true,scrollWheelZoom:false});L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagery © Esri'}).addTo(m);
+  const H=HOLES[h+1],ic=(html,cls,sz)=>L.divIcon({html,className:'lm-ic '+cls,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]});
+  if(H&&!H.only){const p=H.line;L.polyline(p,{color:'#fff',weight:3,dashArray:'8 8',opacity:.9}).addTo(m);L.marker(p[0],{icon:ic(`<span>${h+1}</span>`,'lm-hole sel',30)}).addTo(m);L.marker(H.g,{icon:ic('⛳','lm-flag',30)}).addTo(m);
+   [[100,'#e11d48'],[150,'#ffffff'],[200,'#2563eb']].forEach(([d,col])=>{const q=llBack(p,d/YDM);if(q&&mD(q,p[0])>15)L.marker(q,{icon:ic(`<span style="background:${col}">${d}</span>`,'lm-yd',30)}).addTo(m)});
+   m.setView(p[0],18);const stops=[.3,.62,1].map(f=>llAlong(p,f));let k=0;const step=()=>{if(!FLY||FLY.m!==m)return;if(k<stops.length){m.flyTo(stops[k],k===stops.length-1?19:18,{duration:3.2,easeLinearity:.4});k++;FLY.ft=setTimeout(step,3600)}else{m.flyToBounds(L.latLngBounds(p).pad(.2),{duration:2})}};FLY.ft=setTimeout(step,900)}
+  else if(H){L.marker(H.g,{icon:ic('⛳','lm-flag',30)}).addTo(m);[100,150,200].forEach(d=>L.circle(H.g,{radius:d/YDM,color:'#ffd34d',weight:1.2,fill:false,dashArray:'3 5'}).addTo(m));m.setView(H.g,15);FLY.ft=setTimeout(()=>FLY&&FLY.m===m&&m.flyTo(H.g,18,{duration:5}),900)}
+  else{m.setView([CC.lat,CC.lon],14);FLY.ft=setTimeout(()=>FLY&&FLY.m===m&&m.flyTo([CC.lat,CC.lon],16,{duration:6}),900)}
+  setTimeout(()=>{try{m.invalidateSize()}catch(e){}},60)}
+ flyNext()}
+function flyNext(){if(!FLY||!FLY.alive)return;const el=document.getElementById('fly'),tx=document.getElementById('flyTxt');if(!el||!tx)return;clearTimeout(FLY.t);
+ if(FLY.i>=FLY.lines.length){el.classList.remove('talk');return}const line=FLY.lines[FLY.i++],me=FLY;tx.textContent=line;el.classList.add('talk');
+ let done=false;const next=()=>{if(done||FLY!==me)return;done=true;setTimeout(()=>{if(FLY===me)flyNext()},350)};
+ const quiet=Math.max(2600,line.length*62);
+ if(!S.flyMute&&'speechSynthesis' in window){try{const u=new SpeechSynthesisUtterance(line),vs=speechSynthesis.getVoices(),v=vs.find(x=>/en[-_]US/i.test(x.lang)&&/male|guy|david|daniel|alex|fred|aaron/i.test(x.name))||vs.find(x=>/en[-_]US/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang));if(v)u.voice=v;u.rate=1.03;u.pitch=.85;u.onend=next;u.onerror=next;speechSynthesis.speak(u);FLY.t=setTimeout(next,quiet+4000)}catch(e){FLY.t=setTimeout(next,quiet)}}
+ else FLY.t=setTimeout(next,quiet)}
+function flyVoice(){S.flyMute=!S.flyMute;save();try{speechSynthesis.cancel()}catch(e){}const b=document.getElementById('flyV');if(b){b.classList.toggle('on',!S.flyMute);b.textContent=S.flyMute?'🔇 Voice off':'🔊 Voice on'}if(FLY){FLY.i=Math.max(0,FLY.i-1);flyNext()}}
+function flyClose(){if(FLY){FLY.alive=false;clearTimeout(FLY.t);clearTimeout(FLY.ft);try{FLY.m&&FLY.m.remove()}catch(e){}}FLY=null;try{'speechSynthesis' in window&&speechSynthesis.cancel()}catch(e){}const el=document.getElementById('fly');if(el)el.remove()}
+function flyAutoMaybe(h){if(!S.flyAuto||h==null||h<0||h>17||FLY)return;S.flySeen=S.flySeen||{};if(S.flySeen[h])return;flyOpen(h)}
+try{'speechSynthesis' in window&&speechSynthesis.getVoices()}catch(e){}
+const _postHoleFly=postHole;postHole=function(){const h=entH();_postHoleFly();if(h<17)setTimeout(()=>flyAutoMaybe(h+1),9000)};
 // ================= GET THE APP =================
 function openInstall(){if(STANDALONE()){crewSay('idle',{},true);return}let w=document.getElementById('instSheet');if(w)w.remove();w=document.createElement('div');w.id='instSheet';w.className='inst-sheet';w.onclick=e=>{if(e.target===w)w.remove()};
  const hide=S.instHide;S.instHide='';let body=installCard();S.instHide=hide;
